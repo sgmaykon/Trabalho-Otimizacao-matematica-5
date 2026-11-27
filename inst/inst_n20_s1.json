@@ -1,0 +1,273 @@
+{
+ "name": "inst_n20_s1",
+ "seed": 1,
+ "n": 20,
+ "budget": 284,
+ "costs": [
+  18,
+  46,
+  58,
+  14,
+  26,
+  17,
+  41,
+  58,
+  38,
+  40,
+  51,
+  34,
+  60,
+  23,
+  16,
+  41,
+  11,
+  34,
+  37,
+  48
+ ],
+ "profits": [
+  18,
+  51,
+  64,
+  12,
+  28,
+  17,
+  44,
+  65,
+  44,
+  38,
+  64,
+  30,
+  70,
+  23,
+  20,
+  50,
+  10,
+  33,
+  41,
+  57
+ ],
+ "constraints": [
+  {
+   "name": "cardinality_max",
+   "kind": "cardinality",
+   "coeffs": {
+    "0": 1,
+    "1": 1,
+    "2": 1,
+    "3": 1,
+    "4": 1,
+    "5": 1,
+    "6": 1,
+    "7": 1,
+    "8": 1,
+    "9": 1,
+    "10": 1,
+    "11": 1,
+    "12": 1,
+    "13": 1,
+    "14": 1,
+    "15": 1,
+    "16": 1,
+    "17": 1,
+    "18": 1,
+    "19": 1
+   },
+   "op": "<=",
+   "rhs": 10
+  },
+  {
+   "name": "dep_11_le_2",
+   "kind": "dependency",
+   "coeffs": {
+    "11": 1,
+    "2": -1
+   },
+   "op": "<=",
+   "rhs": 0
+  },
+  {
+   "name": "dep_16_le_12",
+   "kind": "dependency",
+   "coeffs": {
+    "16": 1,
+    "12": -1
+   },
+   "op": "<=",
+   "rhs": 0
+  },
+  {
+   "name": "dep_0_le_15",
+   "kind": "dependency",
+   "coeffs": {
+    "0": 1,
+    "15": -1
+   },
+   "op": "<=",
+   "rhs": 0
+  },
+  {
+   "name": "dep_1_le_9",
+   "kind": "dependency",
+   "coeffs": {
+    "1": 1,
+    "9": -1
+   },
+   "op": "<=",
+   "rhs": 0
+  },
+  {
+   "name": "dep_19_le_18",
+   "kind": "dependency",
+   "coeffs": {
+    "19": 1,
+    "18": -1
+   },
+   "op": "<=",
+   "rhs": 0
+  },
+  {
+   "name": "dep_18_le_12",
+   "kind": "dependency",
+   "coeffs": {
+    "18": 1,
+    "12": -1
+   },
+   "op": "<=",
+   "rhs": 0
+  },
+  {
+   "name": "dep_5_le_19",
+   "kind": "dependency",
+   "coeffs": {
+    "5": 1,
+    "19": -1
+   },
+   "op": "<=",
+   "rhs": 0
+  },
+  {
+   "name": "dep_16_le_7",
+   "kind": "dependency",
+   "coeffs": {
+    "16": 1,
+    "7": -1
+   },
+   "op": "<=",
+   "rhs": 0
+  },
+  {
+   "name": "dep_0_le_6",
+   "kind": "dependency",
+   "coeffs": {
+    "0": 1,
+    "6": -1
+   },
+   "op": "<=",
+   "rhs": 0
+  },
+  {
+   "name": "dep_17_le_19",
+   "kind": "dependency",
+   "coeffs": {
+    "17": 1,
+    "19": -1
+   },
+   "op": "<=",
+   "rhs": 0
+  },
+  {
+   "name": "excl_7_12",
+   "kind": "exclusion",
+   "coeffs": {
+    "7": 1,
+    "12": 1
+   },
+   "op": "<=",
+   "rhs": 1
+  },
+  {
+   "name": "excl_11_16",
+   "kind": "exclusion",
+   "coeffs": {
+    "11": 1,
+    "16": 1
+   },
+   "op": "<=",
+   "rhs": 1
+  },
+  {
+   "name": "excl_11_18",
+   "kind": "exclusion",
+   "coeffs": {
+    "11": 1,
+    "18": 1
+   },
+   "op": "<=",
+   "rhs": 1
+  },
+  {
+   "name": "excl_8_14",
+   "kind": "exclusion",
+   "coeffs": {
+    "8": 1,
+    "14": 1
+   },
+   "op": "<=",
+   "rhs": 1
+  },
+  {
+   "name": "excl_0_17",
+   "kind": "exclusion",
+   "coeffs": {
+    "0": 1,
+    "17": 1
+   },
+   "op": "<=",
+   "rhs": 1
+  },
+  {
+   "name": "excl_12_16",
+   "kind": "exclusion",
+   "coeffs": {
+    "12": 1,
+    "16": 1
+   },
+   "op": "<=",
+   "rhs": 1
+  },
+  {
+   "name": "alo_11_17_18",
+   "kind": "at_least_one",
+   "coeffs": {
+    "11": 1,
+    "17": 1,
+    "18": 1
+   },
+   "op": ">=",
+   "rhs": 1
+  },
+  {
+   "name": "alo_11_13_19",
+   "kind": "at_least_one",
+   "coeffs": {
+    "11": 1,
+    "13": 1,
+    "19": 1
+   },
+   "op": ">=",
+   "rhs": 1
+  },
+  {
+   "name": "alo_0_7_14",
+   "kind": "at_least_one",
+   "coeffs": {
+    "0": 1,
+    "7": 1,
+    "14": 1
+   },
+   "op": ">=",
+   "rhs": 1
+  }
+ ]
+}

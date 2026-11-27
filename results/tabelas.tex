@@ -1,0 +1,81 @@
+\begin{longtable}{lrrrrrrl}
+\caption{Instâncias geradas (pasta \texttt{inst/}), resolvidas e verificadas.}\label{tab:inst}\\
+\toprule
+Arquivo & $N$ & $B$ & Lógicas & $Z^*$ & Nós & Tempo (s) & Verif.\\
+\midrule
+\endhead
+\texttt{inst\_n10\_s1} & 10 & 142 & 9 & 146 & 25 & 0.04 & OK\\
+\texttt{inst\_n10\_s2} & 10 & 123 & 9 & 139 & 27 & 0.05 & OK\\
+\texttt{inst\_n10\_s3} & 10 & 146 & 9 & 162 & 49 & 0.08 & OK\\
+\texttt{inst\_n15\_s1} & 15 & 216 & 14 & 246 & 83 & 0.18 & OK\\
+\texttt{inst\_n15\_s2} & 15 & 196 & 14 & 229 & 47 & 0.08 & OK\\
+\texttt{inst\_n15\_s3} & 15 & 214 & 14 & 240 & 9 & 0.02 & OK\\
+\texttt{inst\_n20\_s1} & 20 & 284 & 19 & 331 & 67 & 0.12 & OK\\
+\texttt{inst\_n20\_s2} & 20 & 276 & 19 & 309 & 27 & 0.06 & OK\\
+\texttt{inst\_n20\_s3} & 20 & 288 & 19 & 307 & 77 & 0.15 & OK\\
+\texttt{inst\_n30\_s1} & 30 & 440 & 30 & 509 & 215 & 0.48 & OK\\
+\texttt{inst\_n30\_s2} & 30 & 404 & 30 & 474 & 37 & 0.07 & OK\\
+\texttt{inst\_n30\_s3} & 30 & 432 & 30 & 509 & 7 & 0.01 & OK\\
+\texttt{inst\_n40\_s1} & 40 & 551 & 39 & 656 & 159 & 0.33 & OK\\
+\texttt{inst\_n40\_s2} & 40 & 520 & 39 & 604 & 197 & 0.41 & OK\\
+\texttt{inst\_n40\_s3} & 40 & 575 & 39 & 658 & 45 & 0.09 & OK\\
+\texttt{inst\_n60\_s1} & 60 & 842 & 60 & 963 & 333 & 0.78 & OK\\
+\texttt{inst\_n60\_s2} & 60 & 840 & 60 & 956 & 437 & 1.05 & OK\\
+\texttt{inst\_n60\_s3} & 60 & 871 & 60 & 961 & 313 & 0.71 & OK\\
+\texttt{inst\_n80\_s1} & 80 & 1153 & 79 & 1316 & 579 & 1.46 & OK\\
+\texttt{inst\_n80\_s2} & 80 & 1169 & 79 & 1338 & 5 & 0.01 & OK\\
+\texttt{inst\_n80\_s3} & 80 & 1175 & 79 & 1346 & 151 & 0.37 & OK\\
+\texttt{inst\_n100\_s1} & 100 & 1469 & 99 & 1656 & 215 & 0.60 & OK\\
+\texttt{inst\_n100\_s2} & 100 & 1492 & 99 & 1719 & 301 & 0.82 & OK\\
+\texttt{inst\_n100\_s3} & 100 & 1474 & 99 & 1672 & 217 & 0.57 & OK\\
+\bottomrule
+\end{longtable}
+
+\begin{table}[H]\centering\caption{Combinações possíveis versus esforço observado (média de 3 sementes).}\label{tab:esforco}
+\begin{tabular}{rrrrr}
+\toprule
+$N$ & $2^N$ & Nós (média) & Nós (máx.) & Fração de $2^N$\\
+\midrule
+10 & 1024 & 33.7 & 49 & 3.3e-2\\
+15 & 32768 & 46.3 & 83 & 1.4e-3\\
+20 & 1048576 & 57.0 & 77 & 5.4e-5\\
+30 & 1.1e+9 & 86.3 & 215 & 8.0e-8\\
+40 & 1.1e+12 & 133.7 & 197 & 1.2e-10\\
+60 & 1.2e+18 & 361.0 & 437 & 3.1e-16\\
+80 & 1.2e+24 & 245.0 & 579 & 2.0e-22\\
+100 & 1.3e+30 & 244.3 & 301 & 1.9e-28\\
+\bottomrule
+\end{tabular}\end{table}
+
+\begin{table}[H]\centering\caption{Efeito do orçamento ($N=40$, 5 sementes).}\label{tab:orc}
+\begin{tabular}{rrrrr}
+\toprule
+$B/\sum c_i$ & Nós (média) & Nós (mín.) & Nós (máx.) & Tempo médio (s)\\
+\midrule
+0.05 & 42.2 & 1 & 93 & 0.085\\
+0.1 & 118.2 & 15 & 229 & 0.241\\
+0.2 & 277.0 & 41 & 771 & 0.614\\
+0.3 & 223.8 & 83 & 373 & 0.494\\
+0.4 & 234.2 & 45 & 689 & 0.513\\
+0.5 & 177.4 & 1 & 499 & 0.392\\
+0.6 & 40.6 & 7 & 109 & 0.093\\
+0.7 & 3.4 & 1 & 7 & 0.008\\
+0.8 & 3.4 & 1 & 7 & 0.007\\
+0.9 & 3.4 & 1 & 7 & 0.008\\
+\bottomrule
+\end{tabular}\end{table}
+
+\begin{table}[H]\centering\caption{Efeito das restrições lógicas ($N=40$, 5 sementes).}\label{tab:log}
+\begin{tabular}{rrrrr}
+\toprule
+Lógicas (média) & Nós (média) & Nós (mín.) & Nós (máx.) & Tempo médio (s)\\
+\midrule
+0 & 381.4 & 3 & 1057 & 0.880\\
+19 & 254.6 & 33 & 459 & 0.615\\
+39 & 234.2 & 45 & 689 & 0.557\\
+79 & 107.4 & 3 & 245 & 0.247\\
+120 & 3.0 & 3 & 3 & 0.007\\
+159 & 3.0 & 3 & 3 & 0.008\\
+240 & 3.0 & 3 & 3 & 0.008\\
+\bottomrule
+\end{tabular}\end{table}

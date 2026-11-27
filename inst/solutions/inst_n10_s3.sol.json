@@ -1,0 +1,29 @@
+{
+ "status": "OPTIMAL",
+ "z": 162.0,
+ "x": [
+  0,
+  1,
+  0,
+  0,
+  0,
+  1,
+  0,
+  1,
+  0,
+  0
+ ],
+ "metrics": {
+  "status": "OPTIMAL",
+  "z_best": 162.0,
+  "total_combinations": 1024,
+  "nodes_created": 49,
+  "nodes_evaluated": 49,
+  "pruned_infeasible": 9,
+  "pruned_bound": 14,
+  "pruned_integral": 2,
+  "max_depth": 8,
+  "total_time": 0.08094638800000098,
+  "linprog_time": 0.07896835400001123
+ }
+}
