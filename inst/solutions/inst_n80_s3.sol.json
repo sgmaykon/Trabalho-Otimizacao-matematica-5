@@ -93,7 +93,7 @@
   "pruned_bound": 74,
   "pruned_integral": 2,
   "max_depth": 13,
-  "total_time": 0.365584479000006,
-  "linprog_time": 0.3567384329998333
+  "total_time": 0.375405647999969,
+  "linprog_time": 0.3672954870005469
  }
 }

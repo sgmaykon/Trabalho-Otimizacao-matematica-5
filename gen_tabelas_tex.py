@@ -21,3 +21,13 @@ for nm, rows, col, cap, lab in (("orc", orc, "$B/\\sum c_i$", "Efeito do orçame
         o.append(f"{k} & {float(r['nos_medio']):.1f} & {float(r['nos_min']):.0f} & {float(r['nos_max']):.0f} & {float(r['tempo_medio_s']):.3f}\\\\")
     o.append("\\bottomrule\n\\end{tabular}\\end{table}\n")
 open("results/tabelas.tex", "w", encoding="utf-8").write("\n".join(o))
+
+# --- acrescentado: cada tabela também em arquivo separado (para o apêndice e o corpo do texto) ---
+txt = open("results/tabelas.tex", encoding="utf-8").read()
+i = txt.index("\\begin{table}")
+open("results/tab_inst.tex", "w", encoding="utf-8").write(txt[:i])
+for nome, ini in (("esforco", "\\begin{table}[H]\\centering\\caption{Combina"), ("orc", "\\begin{table}[H]\\centering\\caption{Efeito do or"),
+                  ("log", "\\begin{table}[H]\\centering\\caption{Efeito das restri")):
+    a = txt.index(ini)
+    b = txt.find("\\end{tabular}\\end{table}", a) + len("\\end{tabular}\\end{table}")
+    open(f"results/tab_{nome}.tex", "w", encoding="utf-8").write(txt[a:b] + "\n")

@@ -23,7 +23,7 @@ from verifier import verify
 
 INST, SOL, RES = "inst", os.path.join("inst", "solutions"), "results"
 MAX_NODES, TLIM = 200_000, 120.0
-SIZES = [10, 15, 20, 30, 40, 60, 80, 100]
+SIZES = [10, 15, 20, 30, 40, 60, 80, 100, 200, 500, 1000]
 SEEDS = [1, 2, 3]
 
 
@@ -87,9 +87,10 @@ def stage_e() -> None:
                     "tempo_medio_s": round(st.mean(float(x["time"]) for x in r), 3)})
     write_csv(os.path.join(RES, "esforco.csv"), agg)
     fig, ax = plt.subplots(figsize=(6, 3.8))
-    ax.semilogy([a["n"] for a in agg], [a["combinacoes_2N"] for a in agg], "o-", label="$2^N$ combinações")
-    ax.semilogy([a["n"] for a in agg], [a["nos_medio"] for a in agg], "s-", label="nós criados (média)")
-    ax.set_xlabel("N (projetos)"); ax.set_ylabel("quantidade"); ax.grid(alpha=.3); ax.legend()
+    sub = [x for x in agg if x["n"] <= 100]  # até N=100 (acima disso 2^N estoura a escala; ver tabela)
+    ax.semilogy([x["n"] for x in sub], [x["combinacoes_2N"] for x in sub], "o-", label="$2^N$ combinações")
+    ax.semilogy([x["n"] for x in sub], [x["nos_medio"] for x in sub], "s-", label="nós criados (média)")
+    ax.set_xlabel("N (projetos)"); ax.set_ylabel("quantidade (escala log)"); ax.grid(alpha=.3); ax.legend()
     fig.tight_layout(); fig.savefig(os.path.join(RES, "esforco.pdf"))
     for a in agg:
         print(a)
