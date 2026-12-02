@@ -1,0 +1,29 @@
+\documentclass[aspectratio=169,10pt]{beamer}
+\input{preambulo}
+
+\title[Seleção de Projetos (0-1 ILP)]{Variáveis Binárias: Seleção de Projetos}
+\subtitle{Modelagem, Branch-and-Bound com Simplex Dual e Análise Experimental}
+\author{Maykon dos Santos Gonçalves \and Gustavo Cesar Bento Laurindo}
+\institute{Otimização Matemática --- Prof.\ Celso\\Engenharia de Computação --- UFSCar}
+\date{São Carlos --- 2026}
+
+\begin{document}
+
+\begin{frame}
+  \titlepage
+\end{frame}
+
+\begin{frame}{Roteiro}
+  \tableofcontents
+\end{frame}
+
+% Cada bloco fica em um arquivo para reduzir conflitos de merge.
+\input{secoes/1-modelo-e-solver}         % Apresentador 1: Maykon dos Santos Gonçalves
+\input{secoes/2-experimentos-e-analise}   % Apresentador 2: Gustavo Cesar Bento Laurindo
+
+\begin{frame}[allowframebreaks]{Referências}
+  \footnotesize
+  \bibliography{referencias}
+\end{frame}
+
+\end{document}

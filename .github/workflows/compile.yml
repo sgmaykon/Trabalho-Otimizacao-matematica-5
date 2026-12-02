@@ -1,0 +1,37 @@
+name: Compilar LaTeX
+
+on:
+  push:
+    branches: [ apresentacao ]
+    paths-ignore:
+      - "build/**"
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: latex-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  build_latex:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Baixar código do repositório
+        uses: actions/checkout@v4
+
+      - name: Compilar documentos LaTeX
+        uses: xu-cheng/latex-action@v3
+        with:
+          # main.tex = versão com notas de guia; main-grupo.tex = versão limpa da apresentação
+          root_file: |
+            main.tex
+            main-grupo.tex
+          pre_compile: "mkdir -p build"
+
+      - name: Salvar PDFs no repositório
+        uses: stefanzweifel/git-auto-commit-action@v5
+        with:
+          commit_message: "Atualiza PDFs compilados automaticamente"
+          file_pattern: "build/*.pdf"

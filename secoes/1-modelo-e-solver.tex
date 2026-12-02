@@ -1,0 +1,301 @@
+% =====================================================================
+% BLOCO 1 --- MODELAGEM, SOLUÇÃO MANUAL E SOLVER COMPUTACIONAL
+% Apresentador: Maykon dos Santos Gonçalves
+% =====================================================================
+
+\section{Introdução e Problema Inicial}
+
+\begin{frame}{Descrição do problema: Seleção de Projetos}
+  \begin{columns}[T]
+    \column{.56\linewidth}
+      \small
+      Uma empresa avalia $N$ projetos candidatos e precisa escolher quais executar \cite{hillier2013introducao}:
+      \begin{itemize}\footnotesize
+        \item Cada projeto $i$ tem \textbf{custo de investimento} $c_i$ e \textbf{retorno esperado} $p_i$.
+        \item Existe um \textbf{orçamento total} $B$ disponível.
+        \item Decisões sujeitas a regras de \textbf{dependência}, \textbf{incompatibilidade} e \textbf{seleção obrigatória}.
+      \end{itemize}
+      \medskip
+      \begin{block}{Formulação geral (0-1 ILP)}
+        \footnotesize
+        \[
+          x_i =
+          \begin{cases}
+            1, & \text{se o projeto $i$ for selecionado,}\\
+            0, & \text{caso contrário.}
+          \end{cases}
+          \qquad
+          \max \sum_{i=1}^{N} p_i x_i
+        \]
+      \end{block}
+    \column{.41\linewidth}
+      \begin{alertblock}{Desafio combinatório}
+        \footnotesize
+        Com $N$ decisões binárias, existem $2^N$ combinações possíveis.
+        \begin{itemize}\scriptsize
+          \item $N = 5 \Rightarrow 32$ combinações.
+          \item $N = 30 \Rightarrow 1{,}07 \times 10^9$.
+          \item $N = 100 \Rightarrow 1{,}27 \times 10^{30}$.
+        \end{itemize}
+        Enumerar tudo torna-se inviável rapidamente --- exige-se \textit{branch and bound} \cite{wolsey1998integer}.
+      \end{alertblock}
+  \end{columns}
+  \fonte{Elaborada pelos autores com base no enunciado do trabalho e em \citeonline{hillier2013introducao}.}
+\end{frame}
+
+\begin{frame}{Problema inicial ($N = 5$ projetos, $B = 12$)}
+  \begin{columns}[c]
+    \column{.44\linewidth}
+      \begin{table}
+        \centering
+        \caption{Dados dos projetos iniciais.}
+        \footnotesize
+        \begin{tabular}{ccc}
+          \toprule
+          Projeto ($i$) & Investimento ($c_i$) & Retorno ($p_i$) \\
+          \midrule
+          1 & 4 & 9 \\
+          2 & 5 & 11 \\
+          3 & 6 & 14 \\
+          4 & 3 & 7 \\
+          5 & 2 & 5 \\
+          \bottomrule
+        \end{tabular}
+      \end{table}
+      \fonte{Enunciado do Problema 5 (Otimização Matemática).}
+    \column{.53\linewidth}
+      \begin{block}{Orçamento e condições lógicas}
+        \footnotesize
+        Orçamento máximo disponível: \textbf{$B = 12$}.
+        \medskip
+        \begin{enumerate}\footnotesize
+          \item[\textbf{i)}] No máximo \textbf{três} projetos podem ser selecionados.
+          \item[\textbf{ii)}] O projeto \textbf{3} só pode ser selecionado se o projeto \textbf{1} também for selecionado.
+          \item[\textbf{iii)}] Os projetos \textbf{2 e 4} são mutuamente exclusivos.
+          \item[\textbf{iv)}] Pelo menos um dos projetos \textbf{1 e 5} deve ser selecionado.
+        \end{enumerate}
+      \end{block}
+  \end{columns}
+\end{frame}
+
+\section{Formulação do Modelo}
+
+\begin{frame}{Item a) Formulação linear com variáveis binárias}
+  \begin{columns}[T]
+    \column{.46\linewidth}
+      \begin{block}{Função objetivo e orçamento}
+        \footnotesize
+        \[
+          \max \; Z = 9x_1 + 11x_2 + 14x_3 + 7x_4 + 5x_5
+        \]
+        Sujeito ao orçamento ($\sum_{i=1}^{N} c_i x_i \leq B$):
+        \[
+          4x_1 + 5x_2 + 6x_3 + 3x_4 + 2x_5 \leq 12
+        \]
+        e ao domínio binário:
+        \[
+          x_i \in \{0, 1\}, \quad i \in \{1, 2, 3, 4, 5\}.
+        \]
+      \end{block}
+    \column{.51\linewidth}
+      \begin{table}
+        \centering
+        \caption{Tradução das condições lógicas.}
+        \scriptsize
+        \renewcommand{\arraystretch}{1.2}
+        \begin{tabular}{@{}ll@{}}
+          \toprule
+          \textbf{Condição} & \textbf{Restrição linear} \\
+          \midrule
+          i) Máximo de 3 projetos & $\displaystyle \sum_{i=1}^{5} x_i \leq 3$ \\
+          ii) $P_3$ depende de $P_1$ & $x_1 \geq x_3 \;\;\Leftrightarrow\;\; x_3 - x_1 \leq 0$ \\
+          iii) Exclusão mútua ($P_2, P_4$) & $x_2 + x_4 \leq 1$ \\
+          iv) Pelo menos um ($P_1, P_5$) & $x_1 + x_5 \geq 1$ \\
+          \bottomrule
+        \end{tabular}
+      \end{table}
+  \end{columns}
+  \fonte{Elaborada pelos autores.}
+\end{frame}
+
+\section{Solução Manual}
+
+\begin{frame}{Item b) Abordagem gulosa e relaxação inicial}
+  \begin{columns}[T]
+    \column{.47\linewidth}
+      \begin{block}{Abordagem gulosa intuitiva}
+        \scriptsize
+        Priorizando os maiores retornos respeitando as restrições:
+        \begin{enumerate}\scriptsize
+          \item Projeto 3 tem maior retorno ($p_3 = 14$).
+          \item Dependência obriga incluir o projeto 1 ($c_1 + c_3 = 10$).
+          \item Restam $12 - 10 = 2$ de orçamento: cabe apenas o projeto 5 ($c_5 = 2$).
+        \end{enumerate}
+        \medskip
+        Combinação viável: $x = (1,0,1,0,1)$, custo $12$, retorno $Z = 28$.
+      \end{block}
+      \begin{alertblock}{Por que verificar?}
+        \scriptsize
+        A heurística gulosa encontra uma boa solução viável, mas \textbf{não prova otimalidade}.
+      \end{alertblock}
+    \column{.50\linewidth}
+      \begin{block}{Preparação do \textit{branch and bound} manual}
+        \scriptsize
+        Nos nós manuais, mantém-se o orçamento, fixações e $0 \leq x_i \leq 1$; demais lógicas são conferidas ao obter inteiro. Preenche-se por $p_i/c_i$ decrescente:
+        \begin{center}
+          \scriptsize
+          \begin{tabular}{cccccc}
+            \toprule
+            Projeto & 5 & 3 & 4 & 1 & 2 \\
+            \midrule
+            $p_i/c_i$ & 2,50 & 2,33 & 2,33 & 2,25 & 2,20 \\
+            \bottomrule
+          \end{tabular}
+        \end{center}
+        Como todos os retornos $p_i$ são inteiros, pode-se truncar o limitante superior ($\lfloor UB \rfloor$). Explora-se $x_i = 1$ primeiro.
+      \end{block}
+  \end{columns}
+  \fonte{Elaborada pelos autores.}
+\end{frame}
+
+\begin{frame}{Item b) Árvore \textit{branch and bound} manual e prova por casos}
+  \begin{columns}[c]
+    \column{.47\linewidth}
+      \centering
+      \resizebox{\linewidth}{!}{%
+      \begin{tikzpicture}[
+          no/.style={draw=black!55, fill=black!5, rounded corners=3pt, thick,
+                     font=\scriptsize, align=center, inner sep=3.5pt},
+          opt/.style={no, draw=green!50!black, fill=green!14, very thick},
+          bnd/.style={no, draw=black!45, fill=black!10},
+          edge/.style={-latex, thick, black!60}]
+        \node[no, fill=blue!10, draw=blue!55!black] (p0) at (0,0)
+          {\textbf{$P_0$ (Raiz)}\\$x=(\tfrac{1}{4},0,1,1,1)$\\$UB = 28{,}25$};
+        \node[opt] (p1) at (-1.75,-2.1)
+          {\textbf{$P_1$: Integral / Incumbente}\\$x=(1,0,1,0,1)$\\$Z^* = 28$};
+        \node[bnd] (p2) at (1.75,-2.1)
+          {\textbf{$P_2$: Podado por limite}\\$x=(0,\tfrac{1}{5},1,1,1)$\\$UB = 28{,}2 \Rightarrow \lfloor UB \rfloor = 28$};
+        \draw[edge] (p0) -- node[left, font=\scriptsize, xshift=-3pt] {$x_1 = 1$} (p1);
+        \draw[edge] (p0) -- node[right, font=\scriptsize, xshift=3pt] {$x_1 = 0$} (p2);
+      \end{tikzpicture}}
+      \legendafig{Árvore manual de 3 nós ($x^* = (1,0,1,0,1)$, $Z^* = 28$).}
+    \column{.50\linewidth}
+      \scriptsize
+      \textbf{Enumeração exaustiva por casos} (confirmação manual):
+      \begin{table}
+        \centering
+        \scriptsize
+        \setlength{\tabcolsep}{3.5pt}
+        \begin{tabular}{@{}llcc@{}}
+          \toprule
+          \textbf{Caso} & \textbf{Projetos} & \textbf{Custo} & \textbf{Status / Retorno} \\
+          \midrule
+          $x_1 = 0$ & $\{5\}$; $\{2,5\}$; $\{4,5\}$ & $2$ a $7$ & Máx.\ $Z = 16$ \\
+          \midrule
+          $x_1 = 1$ & $\{1,2,3\}$, $\{1,3,4\}$ & $15$, $13$ & Inv.\ (orçamento) \\
+          $x_1 = 1$ & $\{1,2,4\}$ & $12$ & Inv.\ (exclusão $P_2, P_4$) \\
+          $x_1 = 1$ & $\{1,2,5\}$, $\{1,4,5\}$ & $11$, $9$ & Viáveis ($25$ e $21$) \\
+          $x_1 = 1$ & \textbf{$\{1,3,5\}$} & \textbf{12} & \textbf{Ótimo ($Z^* = 28$)} \\
+          \bottomrule
+        \end{tabular}
+      \end{table}
+      Sem nós abertos na árvore: $x^* = (1,0,1,0,1)$ e $Z^* = 28$ é ótimo global.
+  \end{columns}
+  \fonte{Elaborada pelos autores.}
+\end{frame}
+
+\comentario{Solução manual vs.\ execução automática}{
+  \rot{Ligação com o próximo bloco:}
+  Na solução manual (item b), relaxamos as restrições lógicas e deixamos apenas o orçamento no cálculo rápido por $p_i/c_i$, gerando 3 nós ($P_0, P_1, P_2$). Já no programa computacional (item c), o Simplex Dual resolve cada nó com \textbf{todas} as restrições ativas --- o que torna o limite superior ainda mais apertado e resolve o problema inicial em um único nó.
+}
+
+\section{Implementação Computacional}
+
+\begin{frame}{Item c) Arquitetura modular do programa (\texttt{methods.py})}
+  \centering
+  \resizebox{\linewidth}{!}{%
+  \begin{tikzpicture}[
+      box/.style={draw=mOrange, fill=mOrange!10, rounded corners=3pt, very thick,
+                  text width=3.65cm, minimum height=1.55cm, align=center, font=\scriptsize},
+      sub/.style={draw=black!45, fill=black!5, rounded corners=3pt, thick,
+                  text width=3.75cm, minimum height=1.2cm, align=center, font=\scriptsize},
+      seta/.style={-latex, very thick, black!55}]
+    \node[box] (mod) at (0,0) {\textbf{\texttt{ProjectSelectionModel}}\\Cadastro de $N$ projetos\\CRUD dinâmico de restrições\\Compila para $A x \le b$};
+    \node[box] (sol) at (5.1,0) {\textbf{\texttt{BranchAndBoundSolver}}\\Busca \texttt{best\_first} / \texttt{depth\_first}\\Ramificação configurável\\Podas + limites de segurança};
+    \node[sub] (lp)  at (5.1,-2.25) {\textbf{Simplex Dual}\\ {\scriptsize\texttt{linprog(method="highs-ds")}}\\Fixação via \textit{bounds} $(0,0)/(1,1)$};
+    \node[sub] (met) at (10.2,0.8) {\textbf{\texttt{SolverMetrics}}\\Contadores, tempos e histórico\\Exporta JSON e CSV fixo};
+    \node[sub] (viz) at (10.2,-0.85) {\textbf{\texttt{TreeVisualizer}}\\Árvore no terminal\\Graphviz (PNG / PDF / SVG)};
+    \draw[seta] (mod) -- node[above, font=\tiny] {\texttt{compile()}} (sol);
+    \draw[seta] ([xshift=3mm]sol.south) to[bend left=22] node[right, font=\tiny] {\texttt{bounds}, $-p^T x$} ([xshift=3mm]lp.north);
+    \draw[seta] ([xshift=-3mm]lp.north) to[bend left=22] node[left, font=\tiny] {$UB, x, \text{status}$} ([xshift=-3mm]sol.south);
+    \draw[seta] (sol) -- (met);
+    \draw[seta] (sol) -- (viz);
+  \end{tikzpicture}}
+  \legendafig{Desacoplamento entre modelagem, resolução via \texttt{scipy.optimize.linprog}, métricas e visualização.}
+  \fonte{Elaborada pelos autores com base em \citeonline{virtanen2020scipy} e \citeonline{huangfu2018parallelizing}.}
+\end{frame}
+
+\begin{frame}{Item c) Detalhes do Branch-and-Bound + Simplex Dual}
+  \begin{columns}[T]
+    \column{.49\linewidth}
+      \begin{block}{Modelo e relaxação nos nós}
+        \scriptsize
+        \begin{itemize}\scriptsize
+          \item \textbf{Restrições dinâmicas:} \texttt{add\_constraint}, \texttt{remove\_constraint}, \texttt{toggle\_constraint} e helpers (orçamento, cardinalidade, dependência, exclusão, grupos).
+          \item \textbf{Forma padrão $Ax \le b$:} $\ge$ invertido por $-1$; $=$ desdobrado em duas desigualdades $\le$.
+          \item \textbf{Nos nós:} todas as restrições ativas + fixações acumuladas nos \textit{bounds}, minimizando $-p^T x$ via \texttt{highs-ds}.
+          \item \textbf{Recompilação:} \texttt{solve()} recompila o modelo a cada execução.
+        \end{itemize}
+      \end{block}
+    \column{.48\linewidth}
+      \begin{block}{Classificação de podas e controles}
+        \scriptsize
+        \begin{itemize}\scriptsize
+          \item \texttt{PRUNED\_INFEASIBLE}: apenas quando \texttt{linprog} retorna \texttt{status == 2}.
+          \item \texttt{PRUNED\_BOUND}: $\lfloor UB + \text{tol} \rfloor \le Z^*$ (se $p_i \in \mathbb{Z}$) ou $UB \le Z^* + \text{tol}$.
+          \item \texttt{PRUNED\_INTEGRAL}: arredonda $x$ e revalida $Ax_{\text{int}} \le b + \text{tol}$; se inviável após arredondar, ramifica sem podar.
+          \item \textbf{Parametrização e segurança:} \texttt{max\_nodes}, \texttt{time\_limit} e \texttt{store\_tree=False} para escala; diferencia \texttt{OPTIMAL}, \texttt{INFEASIBLE}, \texttt{LIMIT\_REACHED} e \texttt{SOLVER\_ERROR}.
+        \end{itemize}
+      \end{block}
+  \end{columns}
+  \fonte{Elaborada pelos autores a partir de \texttt{methods.py}.}
+\end{frame}
+
+\begin{frame}{Item c) Demonstração modular e suíte de testes}
+  \begin{columns}[T]
+    \column{.53\linewidth}
+      \begin{table}
+        \centering
+        \caption{Execuções de demonstração em \texttt{main.py}.}
+        \scriptsize
+        \setlength{\tabcolsep}{3.5pt}
+        \begin{tabular}{@{}lcccc@{}}
+          \toprule
+          \textbf{Cenário} & \textbf{Ótimo $x^*$} & \textbf{$Z^*$} & \textbf{Nós} & \textbf{Podas} \\
+          \midrule
+          Demo 1 ($B=12$) & $[1,0,1,0,1]$ & 28 & 1 & 1 int. \\
+          Demo 2 (sem \texttt{budget}) & $[1,1,1,0,0]$ & 34 & 1 & 1 int. \\
+          Demo 3 ($B=10$) & $[1,0,1,0,0]$ & 23 & 5 & 2 int., 1 lim. \\
+          \bottomrule
+        \end{tabular}
+      \end{table}
+      \footnotesize
+      \begin{itemize}\scriptsize
+        \item Na Demo 1, com todas as restrições ativas no Simplex, a raiz já resulta inteira ($UB = 28$).
+        \item A remoção/adição dinâmica comprova a modularidade do modelo.
+      \end{itemize}
+    \column{.44\linewidth}
+      \begin{block}{Validação unitária (\texttt{test\_methods.py})}
+        \scriptsize
+        \textbf{67 testes} automatizados com \texttt{pytest} confrontando o solver contra enumeração por \textbf{força bruta} ($2^N$):
+        \begin{itemize}\scriptsize
+          \item Instâncias aleatórias $\times$ \texttt{best\_first}/\texttt{depth\_first} $\times$ \texttt{most\_fractional}/\texttt{smallest\_index}.
+          \item Casos inviáveis, empates e retornos reais.
+          \item Arredondamento apertado quase-inteiro.
+          \item Parada por \texttt{max\_nodes} exigindo \texttt{LIMIT\_REACHED} (sem falso \texttt{OPTIMAL}).
+          \item \texttt{store\_tree=False}, CSV e \texttt{TreeVisualizer}.
+        \end{itemize}
+      \end{block}
+  \end{columns}
+  \fonte{Elaborada pelos autores.}
+\end{frame}

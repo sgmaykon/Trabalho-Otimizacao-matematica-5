@@ -1,0 +1,73 @@
+% ---------- Idioma e codificação ----------
+\IfFileExists{portuges.ldf}{%
+  \usepackage[brazil]{babel}%
+}{%
+  \usepackage[provide=*]{babel}%
+  \babelprovide[import,main]{brazilian}%
+}
+\usepackage[utf8]{inputenc}
+\usepackage[T1]{fontenc}
+\usepackage[sfdefault]{FiraSans}
+
+% ---------- Pacotes ----------
+\usepackage{graphicx}
+\graphicspath{{figuras/}}
+\usepackage{amsmath}
+\usepackage{amssymb}
+\usepackage{booktabs}
+\usepackage{tabularx}
+\usepackage{array}
+\usepackage{xcolor}
+\usepackage{tikz}
+\usetikzlibrary{shadows, decorations.pathmorphing, positioning, arrows.meta}
+\usepackage[alf]{abntex2cite}   % citações e referências ABNT (bibtex)
+
+% ---------- Tema ----------
+\usetheme[progressbar=frametitle, sectionpage=progressbar, numbering=fraction]{metropolis}
+% Versão limpa (main-grupo.tex): sem páginas intermediárias de seção.
+\ifdefined\SEMgrupo
+  \metroset{sectionpage=none}
+\fi
+\setbeamertemplate{caption}[numbered]
+\metroset{block=fill}  % blocos com fundo
+\colorlet{mOrange}{mLightBrown}  % laranja do Metropolis
+\setbeamertemplate{bibliography item}{}
+\setbeamertemplate{frametitle continuation}{}
+
+% ---------- Macros do grupo ----------
+% Pendências ficam visíveis em vermelho no PDF. Antes da entrega:
+%   grep -rn "todo{" secoes/ main.tex  -> deve voltar vazio
+\newcommand{\todo}[1]{\textcolor{red}{[TODO: #1]}}
+
+% Fonte de figura/tabela (toda figura/tabela com fonte explícita)
+\newcommand{\fonte}[1]{\par\vspace{2pt}{\tiny Fonte: #1}}
+
+% Legenda numerada compacta para figuras e diagramas nos slides
+\newcommand{\legendafig}[1]{%
+  \refstepcounter{figure}%
+  \par\vspace{2pt}{\scriptsize\textbf{\textcolor{mOrange}{Figura~\thefigure:}} #1}}
+
+% ---------- Comentários de revisão e roteiro de fala (caixas laranja) ----------
+% Cada \comentario{titulo}{texto} gera um slide extra, SEM número, logo após o
+% slide comentado, com guia de fala e notas de implementação.
+% Para gerar a versão final sem os comentários, compile main-grupo.tex
+% (que define \SEMgrupo), ou troque a linha abaixo por \comentariosfalse.
+\usepackage[most]{tcolorbox}
+\newif\ifcomentarios
+\comentariostrue
+\ifdefined\SEMgrupo
+  \comentariosfalse
+\fi
+\newtcolorbox{caixacomentario}{enhanced, colback=mOrange!10, colframe=mOrange,
+  boxrule=1.2pt, arc=3pt, left=6pt, right=6pt, top=4pt, bottom=4pt,
+  fontupper=\scriptsize, before upper={\setlength{\parskip}{3pt}}}
+\newcommand{\comentario}[2]{%
+  \ifcomentarios
+  \begin{frame}[noframenumbering]{\textcolor{mOrange}{Comentário} --- #1}
+    \begin{caixacomentario}
+      #2
+    \end{caixacomentario}
+  \end{frame}
+  \fi}
+% Rótulo curto usado dentro das caixas
+\newcommand{\rot}[1]{\textbf{\textcolor{mOrange!80!black}{#1}}}
