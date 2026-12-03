@@ -5,35 +5,44 @@
 
 \section{Geração de Instâncias e Verificação}
 
-\begin{frame}{Item d) Geração de instâncias maiores (\texttt{instances.py})}
-  \begin{columns}[T]
-    \column{.52\linewidth}
-      \begin{block}{Critérios de geração aleatória}
-        \scriptsize
-        \begin{itemize}\scriptsize
-          \item \textbf{Custos:} inteiros uniformes $c_i \in [10, 60]$.
-          \item \textbf{Retornos correlacionados:} $p_i \approx c_i \cdot U(0{,}85;\, 1{,}25) + \varepsilon$, com $\varepsilon \in [-3, 3]$ (regime difícil para mochila).
-          \item \textbf{Orçamento:} $B = 40\%$ de $\sum_{i=1}^N c_i$.
-          \item \textbf{Cardinalidade e lógicas ($\approx N$):} máx.\ $N/2$ projetos; $\approx N/2$ dependências ($x_i \le x_j$), $N/3$ exclusões ($x_i + x_j \le 1$) e $N/6$ grupos ``pelo menos um'' ($\sum x_i \ge 1$).
-        \end{itemize}
-      \end{block}
-    \column{.45\linewidth}
-      \begin{block}{Garantia de viabilidade e escala}
-        \scriptsize
-        \begin{itemize}\scriptsize
-          \item \textbf{Solução plantada $x_0$:} sorteia-se antes um subconjunto viável no orçamento; apenas restrições satisfeitas por $x_0$ são aceitas.
-          \item \textbf{Conjunto experimental:} \textbf{33 instâncias} reprodutíveis em \texttt{inst/} (3 sementes por $N$):
-          \[
-            \begin{gathered}
-              N \in \{10, 15, 20, 30, 40, 60,\\
-              80, 100, 200, 500, 1000\}
-            \end{gathered}
-          \]
-          \item Executadas com \texttt{best\_first}, \texttt{most\_fractional}, \texttt{store\_tree=False}, \texttt{max\_nodes=200\,000} e \texttt{time\_limit=120\,s}.
-        \end{itemize}
-      \end{block}
-  \end{columns}
+\begin{frame}{Item d) Geração de instâncias: critérios (\texttt{instances.py})}
+  \begin{block}{Critérios de geração aleatória}
+    \small
+    \begin{itemize}\footnotesize
+      \item \textbf{Custos:} inteiros uniformes $c_i \in [10, 60]$.
+      \item \textbf{Retornos correlacionados:} $p_i \approx c_i \cdot U(0{,}85;\, 1{,}25) + \varepsilon$, com $\varepsilon \in [-3, 3]$ (regime difícil para mochila).
+      \item \textbf{Orçamento:} $B = 40\%$ de $\sum_{i=1}^N c_i$.
+      \item \textbf{Cardinalidade e lógicas ($\approx N$):} máx.\ $N/2$ projetos; $\approx N/2$ dependências ($x_i \le x_j$), $N/3$ exclusões ($x_i + x_j \le 1$) e $N/6$ grupos ``pelo menos um'' ($\sum x_i \ge 1$).
+    \end{itemize}
+  \end{block}
   \fonte{Elaborada pelos autores a partir de \texttt{instances.py} e \texttt{run\_experiments.py}.}
+\end{frame}
+
+\begin{frame}{Item d) Geração de instâncias: viabilidade e conjunto}
+  \begin{block}{Solução plantada e conjunto experimental}
+    \small
+    \begin{itemize}\footnotesize
+      \item \textbf{Solução plantada $x_0$:} sorteia-se antes um subconjunto viável no orçamento; apenas restrições satisfeitas por $x_0$ são aceitas.
+      \item \textbf{Conjunto experimental:} \textbf{33 instâncias} reprodutíveis em \texttt{inst/} (3 sementes por $N$):
+      \[
+        N \in \{10, 15, 20, 30, 40, 60, 80, 100, 200, 500, 1000\}
+      \]
+    \end{itemize}
+  \end{block}
+  \fonte{Elaborada pelos autores a partir de \texttt{instances.py} e \texttt{run\_experiments.py}.}
+\end{frame}
+
+\begin{frame}{Item d) Configuração de execução dos experimentos}
+  \begin{block}{Parâmetros adotados em \texttt{run\_experiments.py}}
+    \small
+    \begin{itemize}\footnotesize
+      \item \textbf{Estratégia de busca:} \texttt{best\_first}.
+      \item \textbf{Regra de ramificação:} \texttt{most\_fractional}.
+      \item \textbf{Memória:} \texttt{store\_tree=False} (evita guardar árvore completa em escala).
+      \item \textbf{Limites de segurança:} \texttt{max\_nodes=200\,000} e \texttt{time\_limit=120\,s}.
+    \end{itemize}
+  \end{block}
+  \fonte{Elaborada pelos autores a partir de \texttt{run\_experiments.py}.}
 \end{frame}
 
 \begin{frame}{Item d) Verificador independente de soluções (\texttt{verifier.py})}
@@ -195,26 +204,26 @@
 
 \section{Conclusões}
 
-\begin{frame}{Conclusões e trabalhos futuros}
-  \begin{columns}[T]
-    \column{.49\linewidth}
-      \begin{block}{Síntese dos resultados}
-        \scriptsize
-        \begin{itemize}\scriptsize
-          \item \textbf{Modelagem:} formulação linear binária captura orçamento e restrições lógicas de forma modular em $Ax \le b$.
-          \item \textbf{Correção:} solver próprio validado por força bruta (67 testes unitários) e verificador independente em 33 instâncias (até $N=1000$, 100\% OK).
-          \item \textbf{Desempenho:} o \textit{branch and bound} explora fração ínfima de $2^N$; a dificuldade é governada pelo regime intermediário de orçamento e pela densidade de restrições lógicas.
-        \end{itemize}
-      \end{block}
-    \column{.48\linewidth}
-      \begin{block}{Limitações e próximos passos}
-        \scriptsize
-        \begin{itemize}\scriptsize
-          \item Substituir matrizes densas por matrizes esparsas (\texttt{scipy.sparse}) para escalar além de $N = 10\,000$ com menor memória.
-          \item Manter contexto incremental/reutilização de base no Simplex entre pai e filhos.
-          \item Ampliar o número de sementes por ponto e incluir instâncias geradas sem solução plantada para avaliar detecção de inviabilidade em escala.
-        \end{itemize}
-      \end{block}
-  \end{columns}
+\begin{frame}{Conclusões: síntese dos resultados}
+  \begin{block}{Síntese dos resultados}
+    \small
+    \begin{itemize}\footnotesize
+      \item \textbf{Modelagem:} formulação linear binária captura orçamento e restrições lógicas de forma modular em $Ax \le b$.
+      \item \textbf{Correção:} solver próprio validado por força bruta (67 testes unitários) e verificador independente em 33 instâncias (até $N=1000$, 100\% OK).
+      \item \textbf{Desempenho:} o \textit{branch and bound} explora fração ínfima de $2^N$; a dificuldade é governada pelo regime intermediário de orçamento e pela densidade de restrições lógicas.
+    \end{itemize}
+  \end{block}
+  \fonte{Elaborada pelos autores.}
+\end{frame}
+
+\begin{frame}{Limitações e trabalhos futuros}
+  \begin{block}{Limitações e próximos passos}
+    \small
+    \begin{itemize}\footnotesize
+      \item Substituir matrizes densas por matrizes esparsas (\texttt{scipy.sparse}) para escalar além de $N = 10\,000$ com menor memória.
+      \item Manter contexto incremental/reutilização de base no Simplex entre pai e filhos.
+      \item Ampliar o número de sementes por ponto e incluir instâncias geradas sem solução plantada para avaliar detecção de inviabilidade em escala.
+    \end{itemize}
+  \end{block}
   \fonte{Elaborada pelos autores.}
 \end{frame}

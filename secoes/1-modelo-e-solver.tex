@@ -367,30 +367,220 @@
   \fonte{Elaborada pelos autores.}
 \end{frame}
 
-\begin{frame}{Item c) Detalhes do Branch-and-Bound + Simplex Dual}
+\begin{frame}{Item c) \texttt{ProjectSelectionModel}: registro e compilação}
   \begin{columns}[T]
-    \column{.49\linewidth}
-      \begin{block}{Modelo e relaxação nos nós}
+    \column{.48\linewidth}
+      \begin{block}{Estrutura e registro em dicionário}
         \scriptsize
         \begin{itemize}\scriptsize
-          \item \textbf{Restrições dinâmicas:} \texttt{add\_constraint}, \texttt{remove\_constraint}, \texttt{toggle\_constraint} e helpers (orçamento, cardinalidade, dependência, exclusão, grupos).
-          \item \textbf{Forma padrão $Ax \le b$:} $\ge$ invertido por $-1$; $=$ desdobrado em duas desigualdades $\le$.
-          \item \textbf{Nos nós:} todas as restrições ativas + fixações acumuladas nos \textit{bounds}, minimizando $-p^T x$ via \texttt{highs-ds}.
-          \item \textbf{Recompilação:} \texttt{solve()} recompila o modelo a cada execução.
+          \item Armazena $N$ objetos \texttt{Project(name, cost, profit)}.
+          \item \texttt{constraints}:
+        \end{itemize}
+        \vspace{2pt}
+        \texttt{\scriptsize
+          \{\\
+          \quad "nome": Constraint(\\
+          \qquad coeffs=\{idx: coef, \dots\},\\
+          \qquad op="<=" | ">=" | "==",\\
+          \qquad rhs=float, active=True\\
+          \quad )\\
+          \}
+        }
+        \vspace{3pt}
+        \begin{itemize}\scriptsize
+          \item \texttt{add\_constraint}, \texttt{remove\_constraint}, \texttt{toggle\_constraint}
         \end{itemize}
       \end{block}
-    \column{.48\linewidth}
-      \begin{block}{Classificação de podas e controles}
+    \column{.49\linewidth}
+      \begin{block}{Conversão para $Ax \leq b$ (\texttt{compile()})}
+        \scriptsize
+        Filtra apenas as restrições com \texttt{active=True} e aplica nossas convenções:
+        \begin{itemize}\scriptsize
+          \item \texttt{<=}: mantém $+a^T x \leq +b$.
+          \item \texttt{>=}: multiplica por $-1 \;\Rightarrow\; -a^T x \leq -b$.
+          \item \texttt{==}: desdobra em $+a^T x \leq +b$ e $-a^T x \leq -b$.
+        \end{itemize}
+        \medskip
+        Retorna \texttt{(A\_ub, b\_ub)} (ou \texttt{(None, None)} se não houver restrições ativas).
+      \end{block}
+  \end{columns}
+  \fonte{Elaborada pelos autores a partir de \texttt{methods.py}.}
+\end{frame}
+
+\begin{frame}{Item c) \texttt{BranchAndBoundSolver}: papel e entrada}
+  \begin{block}{O que recebe do \texttt{compile()} e como inicia}
+    \small
+    \begin{itemize}\footnotesize
+      \item A cada chamada de \texttt{solve()}, recompila o modelo (\texttt{a\_ub, b\_ub = self.model.compile()}) para refletir mudanças dinâmicas.
+      \item Converte os lucros $p$ para minimização: $c = -p$ ($\max p^T x \iff \min -p^T x$).
+      \item Configura parâmetros de controle: \texttt{strategy}, \texttt{branching}, \texttt{max\_nodes}, \texttt{time\_limit}, \texttt{store\_tree} e \texttt{tol = 1e-6}.
+      \item Cria o nó raiz \texttt{Node(node\_id=0, fixations=\{\}, depth=0)} e propaga as fixações acumuladas (\texttt{dict[int, int]}) aos filhos.
+    \end{itemize}
+  \end{block}
+  \fonte{Elaborada pelos autores a partir de \texttt{methods.py}.}
+\end{frame}
+
+\begin{frame}{Item c) Estratégias de percorrimento (\texttt{strategy})}
+  \begin{block}{\texttt{best\_first} (melhor limitante primeiro)}
+    \small
+    \begin{itemize}\footnotesize
+      \item Usa fila de prioridade (\texttt{heapq}) ordenada pelo maior limitante superior do pai (\texttt{-round(ub, 12)}), desempatando pelo menor \texttt{node\_id} (FIFO).
+      \item Prioriza os nós mais promissores para apertar a incumbente e podar por limite mais cedo.
+    \end{itemize}
+  \end{block}
+  \medskip
+  \begin{block}{\texttt{depth\_first} (busca em profundidade)}
+    \small
+    \begin{itemize}\footnotesize
+      \item Usa pilha (\texttt{stack}), empilhando $x_i = 0$ antes de $x_i = 1$ para desempilhar e explorar $x_i = 1$ primeiro.
+      \item Consome menos memória em árvores profundas e atinge soluções inteiras rapidamente.
+    \end{itemize}
+  \end{block}
+  \fonte{Elaborada pelos autores a partir de \texttt{methods.py}.}
+\end{frame}
+
+\begin{frame}{Item c) Escolha da variável de ramificação (\texttt{branching})}
+  \begin{block}{Seleção entre variáveis livres fracionárias ($\text{tol} < x_i < 1 - \text{tol}$)}
+    \small
+    \begin{itemize}\footnotesize
+      \item \textbf{\texttt{most\_fractional}:} escolhe a variável que minimiza $|x_i - 0{,}5|$ (arredondado em 12 casas decimais), desempatando pelo menor índice $i$.
+      \item \textbf{\texttt{smallest\_index}:} escolhe diretamente a variável fracionária livre de menor índice $i$.
+    \end{itemize}
+    \medskip
+    Em ambas as regras, o filho $x_i = 1$ é sempre criado antes de $x_i = 0$.
+  \end{block}
+  \fonte{Elaborada pelos autores a partir de \texttt{methods.py}.}
+\end{frame}
+
+\begin{frame}{Item c) Ressalva de erro numérico}
+  \begin{alertblock}{Por que não confiar cegamente no ponto flutuante?}
+    \small
+    O Simplex retorna floats com tolerância (\texttt{tol = 1e-6}): um valor como $0{,}9999998$ passa no teste de integralidade ($|x_i - \text{round}(x_i)| \leq \text{tol}$), mas pode violar uma restrição apertada ao virar inteiro.
+  \end{alertblock}
+  \medskip
+  \begin{block}{Cuidado adotado no solver}
+    \small
+    Após arredondar $x$ para $\{0, 1\}$, o solver revalida $Ax \leq b + \text{tol}$ antes de aceitar a solução; se houver violação, o nó não é podado e segue para ramificação.
+  \end{block}
+  \fonte{Elaborada pelos autores a partir de \texttt{methods.py}.}
+\end{frame}
+
+\begin{frame}{Item c) Estados dos nós, podas e status final}
+  \begin{columns}[T]
+    \column{.52\linewidth}
+      \begin{block}{Estados dos nós (\texttt{NodeStatus})}
         \scriptsize
         \begin{itemize}\scriptsize
-          \item \texttt{PRUNED\_INFEASIBLE}: apenas quando \texttt{linprog} retorna \texttt{status == 2}.
-          \item \texttt{PRUNED\_BOUND}: $\lfloor UB + \text{tol} \rfloor \le Z^*$ (se $p_i \in \mathbb{Z}$) ou $UB \le Z^* + \text{tol}$.
-          \item \texttt{PRUNED\_INTEGRAL}: arredonda $x$ e revalida $Ax_{\text{int}} \le b + \text{tol}$; se inviável após arredondar, ramifica sem podar.
-          \item \textbf{Parametrização e segurança:} \texttt{max\_nodes}, \texttt{time\_limit} e \texttt{store\_tree=False} para escala; diferencia \texttt{OPTIMAL}, \texttt{INFEASIBLE}, \texttt{LIMIT\_REACHED} e \texttt{SOLVER\_ERROR}.
+          \item \texttt{PENDING}: nó criado, aguardando avaliação.
+          \item \texttt{BRANCHED}: solução fracionária; gerou filhos ($x=1, 0$).
+          \item \texttt{PRUNED\_INFEASIBLE}: apenas quando \texttt{linprog} retorna \texttt{status == 2} (ou sem variável livre).
+          \item \texttt{PRUNED\_BOUND}: já há incumbente e $UB$ não supera $Z^*$.
+          \item \texttt{PRUNED\_INTEGRAL}: inteiro viável; atualiza a incumbente se melhorar $Z^*$.
+        \end{itemize}
+      \end{block}
+    \column{.45\linewidth}
+      \begin{block}{Status da execução (\texttt{SolverStatus})}
+        \scriptsize
+        \begin{itemize}\scriptsize
+          \item \texttt{OPTIMAL}: árvore encerrada com incumbente válida.
+          \item \texttt{INFEASIBLE}: árvore encerrada sem solução inteira viável.
+          \item \texttt{LIMIT\_REACHED}: atingiu \texttt{max\_nodes}, \texttt{time\_limit} ou limite interno do HiGHS (\texttt{st == 1}).
+          \item \texttt{SOLVER\_ERROR}: falha numérica ou exceção no LP.
         \end{itemize}
       \end{block}
   \end{columns}
   \fonte{Elaborada pelos autores a partir de \texttt{methods.py}.}
+\end{frame}
+
+\begin{frame}{Item c) Simplex Dual: biblioteca e entrada}
+  \begin{block}{Biblioteca e o que recebe do solver}
+    \small
+    Usa \texttt{scipy.optimize.linprog} com \texttt{method="highs-ds"} (Dual Revised Simplex do HiGHS) em \texttt{\_eval\_lp()}:
+    \begin{itemize}\footnotesize
+      \item Vetor objetivo $c = -p$ e matrizes \texttt{A\_ub}, \texttt{b\_ub}.
+      \item \texttt{bounds}: $(v, v)$ para variáveis em \texttt{fixations} e $(0.0, 1.0)$ para as livres.
+      \item \texttt{options=\{"time\_limit": remaining\_time\}}.
+    \end{itemize}
+  \end{block}
+  \fonte{Elaborada pelos autores a partir de \texttt{methods.py}.}
+\end{frame}
+
+\begin{frame}{Item c) Simplex Dual: retorno para o solver}
+  \begin{block}{O que retorna para o \texttt{BranchAndBoundSolver}}
+    \small
+    Devolve a tupla \texttt{(ub, x, status, dt)}:
+    \begin{itemize}\footnotesize
+      \item \texttt{ub = -float(res.fun)}: limitante superior do nó (quando \texttt{status == 0}).
+      \item \texttt{x}: vetor solução da relaxação linear.
+      \item \texttt{status}: código do HiGHS ($0$ ótimo, $2$ inviável, $1$ limite, $-1$ exceção).
+      \item \texttt{dt}: tempo gasto na chamada ao Simplex.
+    \end{itemize}
+  \end{block}
+  \fonte{Elaborada pelos autores a partir de \texttt{methods.py}.}
+\end{frame}
+
+\begin{frame}{Item c) Armazenamento da incumbente (variáveis de controle)}
+  \begin{block}{Escopo local a \texttt{solve()} (sem estado global compartilhado)}
+    \small
+    Para manter execuções independentes e reentrantes, a incumbente não fica em variável global de módulo, mas em variáveis locais do método \texttt{solve()}:
+    \begin{itemize}\footnotesize
+      \item \texttt{incumbent\_x: Optional[np.ndarray] = None} --- melhor vetor binário encontrado.
+      \item \texttt{incumbent\_z: float = -math.inf} --- melhor valor objetivo $Z^*$ encontrado.
+    \end{itemize}
+    \medskip
+    \textbf{Quando atualiza:} em \texttt{PRUNED\_INTEGRAL}, se \texttt{incumbent\_x is None} ou \texttt{z > incumbent\_z + tol}, atualiza ambas, registra \texttt{(node\_id, tempo, z)} em \texttt{incumbent\_history} e ao final grava em \texttt{SolverMetrics} (\texttt{x\_best}, \texttt{z\_best}).
+  \end{block}
+  \fonte{Elaborada pelos autores a partir de \texttt{methods.py}.}
+\end{frame}
+
+\begin{frame}{Item c) Instrumentação e métricas (\texttt{SolverMetrics})}
+  \begin{columns}[T]
+    \column{.55\linewidth}
+      \begin{block}{Dados coletados}
+        \footnotesize
+        \begin{itemize}\footnotesize
+          \item \textbf{Resultado:} \texttt{status}, \texttt{x\_best}, \texttt{z\_best}, \texttt{incumbent\_history}
+          \item \textbf{Esforço:} \texttt{total\_combinations}, \texttt{nodes\_created}, \texttt{nodes\_evaluated}, \texttt{max\_depth}
+          \item \textbf{Podas:} \texttt{pruned\_infeasible}, \texttt{pruned\_bound}, \texttt{pruned\_integral}
+          \item \textbf{Desempenho:} \texttt{total\_time}, \texttt{linprog\_time}
+        \end{itemize}
+      \end{block}
+    \column{.42\linewidth}
+      \begin{block}{Exportação}
+        \footnotesize
+        \begin{itemize}\footnotesize
+          \item \texttt{to\_dict()}
+          \item \texttt{to\_json(path)}
+          \item \texttt{to\_csv(path, append)}
+        \end{itemize}
+      \end{block}
+  \end{columns}
+  \fonte{Elaborada pelos autores a partir de \texttt{methods.py}.}
+\end{frame}
+
+\begin{frame}{Item c) Visualização da árvore (\texttt{TreeVisualizer})}
+  \begin{block}{Inspeção textual e exportação gráfica}
+    \small
+    Opera sobre \texttt{solver.nodes} (exige \texttt{store\_tree=True}) com garantia de consistência:
+    \begin{itemize}\footnotesize
+      \item \textbf{Invariante de ótimo:} só destaca \texttt{*ÓTIMO*} quando o status final é \texttt{OPTIMAL} (evita falso ótimo em \texttt{LIMIT\_REACHED}).
+      \item \textbf{\texttt{print\_text(max\_nodes)}:} imprime árvore indentada no terminal com \texttt{id}, profundidade, aresta ($x_k = 0/1$), \texttt{ub}, \texttt{status} e \texttt{sol}.
+      \item \textbf{\texttt{export\_graphviz(filename, fmt, max\_render\_nodes)}:} gera PNG, PDF ou SVG colorindo os nós por \texttt{NodeStatus} (azul: ramificado, verde: integral, vermelho: inviável, cinza: limite, amarelo: pendente).
+    \end{itemize}
+  \end{block}
+  \fonte{Elaborada pelos autores a partir de \texttt{methods.py}.}
+\end{frame}
+
+\begin{frame}{Item c) Exemplo visual da árvore (\texttt{TreeVisualizer})}
+  \centering
+  % Substitua o bloco abaixo pela imagem gerada pelo Graphviz, por exemplo:
+  % \includegraphics[height=.65\textheight,keepaspectratio]{arvore_exemplo.png}
+  \begin{tcolorbox}[width=.82\linewidth, height=.58\textheight, valign=center, halign=center,
+                    colback=black!4, colframe=black!35, arc=3pt]
+    {\small\textcolor{black!60}{[Espaço reservado para imagem gerada pelo \texttt{TreeVisualizer}]}}
+  \end{tcolorbox}
+  \legendafig{Árvore de busca gerada via \texttt{export\_graphviz}.}
+  \fonte{Elaborada pelos autores.}
 \end{frame}
 
 \begin{frame}{Item c) Demonstração modular e suíte de testes}
