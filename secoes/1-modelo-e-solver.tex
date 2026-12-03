@@ -6,30 +6,49 @@
 \section{Introdução e Problema Inicial}
 
 \begin{frame}{Descrição do problema: Seleção de Projetos}
+  \small
+  Uma empresa avalia $N$ projetos candidatos e precisa escolher quais executar:
+  \begin{itemize}\footnotesize
+    \item Cada projeto $i$ tem \textbf{custo de investimento} $c_i$ e \textbf{retorno esperado} $p_i$.
+    \item Existe um \textbf{orçamento total} $B$ disponível.
+    \item Decisões sujeitas a regras de \textbf{dependência}, \textbf{incompatibilidade} e \textbf{seleção obrigatória}.
+  \end{itemize}
+  \medskip
+  \begin{block}{Formulação geral (0-1 ILP)}
+    \small
+    \[
+      x_i =
+      \begin{cases}
+        1, & \text{se o projeto $i$ for selecionado,}\\
+        0, & \text{caso contrário.}
+      \end{cases}
+    \]
+    \[
+      \max \sum_{i=1}^{N} p_i x_i
+    \]
+  \end{block}
+  \fonte{Elaborada pelos autores com base no enunciado do trabalho.}
+\end{frame}
+
+\begin{frame}{Crescimento combinatório ($2^N$)}
   \begin{columns}[T]
-    \column{.56\linewidth}
-      \small
-      Uma empresa avalia $N$ projetos candidatos e precisa escolher quais executar \cite{hillier2013introducao}:
-      \begin{itemize}\footnotesize
-        \item Cada projeto $i$ tem \textbf{custo de investimento} $c_i$ e \textbf{retorno esperado} $p_i$.
-        \item Existe um \textbf{orçamento total} $B$ disponível.
-        \item Decisões sujeitas a regras de \textbf{dependência}, \textbf{incompatibilidade} e \textbf{seleção obrigatória}.
-      \end{itemize}
-      \medskip
-      \begin{block}{Formulação geral (0-1 ILP)}
+    \column{.54\linewidth}
+      \begin{block}{Por que $2^N$ combinações?}
         \footnotesize
+        Cada projeto $i \in \{1, \dots, N\}$ possui uma decisão binária $x_i \in \{0, 1\}$, ou seja, \textbf{2 possibilidades}:
+        \begin{itemize}\scriptsize
+          \item $x_i = 1$: executar o projeto $i$;
+          \item $x_i = 0$: não executar o projeto $i$.
+        \end{itemize}
+        \medskip
+        Pelo \textbf{princípio multiplicativo} para $N$ projetos:
         \[
-          x_i =
-          \begin{cases}
-            1, & \text{se o projeto $i$ for selecionado,}\\
-            0, & \text{caso contrário.}
-          \end{cases}
-          \qquad
-          \max \sum_{i=1}^{N} p_i x_i
+          \underbrace{2 \times 2 \times \dots \times 2}_{N \text{ projetos}} = 2^N
         \]
+        São \textbf{2 possibilidades elevadas a $N$ projetos}.
       \end{block}
-    \column{.41\linewidth}
-      \begin{alertblock}{Desafio combinatório}
+    \column{.43\linewidth}
+      \begin{alertblock}{Exemplo do custo computacional}
         \footnotesize
         Com $N$ decisões binárias, existem $2^N$ combinações possíveis.
         \begin{itemize}\scriptsize
@@ -37,176 +56,289 @@
           \item $N = 30 \Rightarrow 1{,}07 \times 10^9$.
           \item $N = 100 \Rightarrow 1{,}27 \times 10^{30}$.
         \end{itemize}
-        Enumerar tudo torna-se inviável rapidamente --- exige-se \textit{branch and bound} \cite{wolsey1998integer}.
+        Enumerar tudo torna-se inviável rapidamente --- exige-se \textit{branch and bound}.
       \end{alertblock}
   \end{columns}
-  \fonte{Elaborada pelos autores com base no enunciado do trabalho e em \citeonline{hillier2013introducao}.}
 \end{frame}
 
 \begin{frame}{Problema inicial ($N = 5$ projetos, $B = 12$)}
-  \begin{columns}[c]
-    \column{.44\linewidth}
-      \begin{table}
-        \centering
-        \caption{Dados dos projetos iniciais.}
-        \footnotesize
-        \begin{tabular}{ccc}
-          \toprule
-          Projeto ($i$) & Investimento ($c_i$) & Retorno ($p_i$) \\
-          \midrule
-          1 & 4 & 9 \\
-          2 & 5 & 11 \\
-          3 & 6 & 14 \\
-          4 & 3 & 7 \\
-          5 & 2 & 5 \\
-          \bottomrule
-        \end{tabular}
-      \end{table}
-      \fonte{Enunciado do Problema 5 (Otimização Matemática).}
-    \column{.53\linewidth}
-      \begin{block}{Orçamento e condições lógicas}
-        \footnotesize
-        Orçamento máximo disponível: \textbf{$B = 12$}.
-        \medskip
-        \begin{enumerate}\footnotesize
-          \item[\textbf{i)}] No máximo \textbf{três} projetos podem ser selecionados.
-          \item[\textbf{ii)}] O projeto \textbf{3} só pode ser selecionado se o projeto \textbf{1} também for selecionado.
-          \item[\textbf{iii)}] Os projetos \textbf{2 e 4} são mutuamente exclusivos.
-          \item[\textbf{iv)}] Pelo menos um dos projetos \textbf{1 e 5} deve ser selecionado.
-        \end{enumerate}
-      \end{block}
-  \end{columns}
+  \begin{table}
+    \centering
+    \caption{Dados dos projetos iniciais.}
+    \small
+    \begin{tabular}{ccc}
+      \toprule
+      Projeto ($i$) & Investimento ($c_i$) & Retorno ($p_i$) \\
+      \midrule
+      1 & 4 & 9 \\
+      2 & 5 & 11 \\
+      3 & 6 & 14 \\
+      4 & 3 & 7 \\
+      5 & 2 & 5 \\
+      \bottomrule
+    \end{tabular}
+  \end{table}
+  \centering
+  \small Orçamento máximo disponível: \textbf{$B = 12$}.
+  \fonte{Enunciado do Problema 5 (Otimização Matemática).}
+\end{frame}
+
+\begin{frame}{Problema inicial --- Restrição 1 de 4}
+  \begin{block}{Parâmetros do problema ($N = 5$, $B = 12$)}
+    \small
+    $c_i = \{4, 5, 6, 3, 2\}$ \qquad e \qquad $p_i = \{9, 11, 14, 7, 5\}$
+  \end{block}
+  \medskip
+  \begin{block}{Condições lógicas}
+    \small
+    \begin{enumerate}\small
+      \item[\textbf{i)}] No máximo \textbf{três} projetos podem ser selecionados.
+    \end{enumerate}
+  \end{block}
+\end{frame}
+
+\begin{frame}{Problema inicial --- Restrição 2 de 4}
+  \begin{block}{Parâmetros do problema ($N = 5$, $B = 12$)}
+    \small
+    $c_i = \{4, 5, 6, 3, 2\}$ \qquad e \qquad $p_i = \{9, 11, 14, 7, 5\}$
+  \end{block}
+  \medskip
+  \begin{block}{Condições lógicas}
+    \small
+    \begin{enumerate}\small
+      \item[\textbf{i)}] No máximo \textbf{três} projetos podem ser selecionados.
+      \item[\textbf{ii)}] O projeto \textbf{3} só pode ser selecionado se o projeto \textbf{1} também for selecionado.
+    \end{enumerate}
+  \end{block}
+\end{frame}
+
+\begin{frame}{Problema inicial --- Restrição 3 de 4}
+  \begin{block}{Parâmetros do problema ($N = 5$, $B = 12$)}
+    \small
+    $c_i = \{4, 5, 6, 3, 2\}$ \qquad e \qquad $p_i = \{9, 11, 14, 7, 5\}$
+  \end{block}
+  \medskip
+  \begin{block}{Condições lógicas}
+    \small
+    \begin{enumerate}\small
+      \item[\textbf{i)}] No máximo \textbf{três} projetos podem ser selecionados.
+      \item[\textbf{ii)}] O projeto \textbf{3} só pode ser selecionado se o projeto \textbf{1} também for selecionado.
+      \item[\textbf{iii)}] Os projetos \textbf{2 e 4} são mutuamente exclusivos.
+    \end{enumerate}
+  \end{block}
+\end{frame}
+
+\begin{frame}{Problema inicial --- Restrição 4 de 4}
+  \begin{block}{Parâmetros do problema ($N = 5$, $B = 12$)}
+    \small
+    $c_i = \{4, 5, 6, 3, 2\}$ \qquad e \qquad $p_i = \{9, 11, 14, 7, 5\}$
+  \end{block}
+  \medskip
+  \begin{block}{Condições lógicas}
+    \small
+    \begin{enumerate}\small
+      \item[\textbf{i)}] No máximo \textbf{três} projetos podem ser selecionados.
+      \item[\textbf{ii)}] O projeto \textbf{3} só pode ser selecionado se o projeto \textbf{1} também for selecionado.
+      \item[\textbf{iii)}] Os projetos \textbf{2 e 4} são mutuamente exclusivos.
+      \item[\textbf{iv)}] Pelo menos um dos projetos \textbf{1 e 5} deve ser selecionado.
+    \end{enumerate}
+  \end{block}
 \end{frame}
 
 \section{Formulação do Modelo}
 
-\begin{frame}{Item a) Formulação linear com variáveis binárias}
-  \begin{columns}[T]
-    \column{.46\linewidth}
-      \begin{block}{Função objetivo e orçamento}
-        \footnotesize
-        \[
-          \max \; Z = 9x_1 + 11x_2 + 14x_3 + 7x_4 + 5x_5
-        \]
-        Sujeito ao orçamento ($\sum_{i=1}^{N} c_i x_i \leq B$):
-        \[
-          4x_1 + 5x_2 + 6x_3 + 3x_4 + 2x_5 \leq 12
-        \]
-        e ao domínio binário:
-        \[
-          x_i \in \{0, 1\}, \quad i \in \{1, 2, 3, 4, 5\}.
-        \]
-      \end{block}
-    \column{.51\linewidth}
-      \begin{table}
-        \centering
-        \caption{Tradução das condições lógicas.}
-        \scriptsize
-        \renewcommand{\arraystretch}{1.2}
-        \begin{tabular}{@{}ll@{}}
-          \toprule
-          \textbf{Condição} & \textbf{Restrição linear} \\
-          \midrule
-          i) Máximo de 3 projetos & $\displaystyle \sum_{i=1}^{5} x_i \leq 3$ \\
-          ii) $P_3$ depende de $P_1$ & $x_1 \geq x_3 \;\;\Leftrightarrow\;\; x_3 - x_1 \leq 0$ \\
-          iii) Exclusão mútua ($P_2, P_4$) & $x_2 + x_4 \leq 1$ \\
-          iv) Pelo menos um ($P_1, P_5$) & $x_1 + x_5 \geq 1$ \\
-          \bottomrule
-        \end{tabular}
-      \end{table}
-  \end{columns}
+\begin{frame}{Item a) Formulação linear --- Condições lógicas}
+  \begin{table}
+    \centering
+    \caption{Tradução das condições lógicas.}
+    \small
+    \renewcommand{\arraystretch}{1.25}
+    \begin{tabular}{@{}ll@{}}
+      \toprule
+      \textbf{Condição} & \textbf{Restrição linear} \\
+      \midrule
+      i) Máximo de 3 projetos & $\displaystyle \sum_{i=1}^{5} x_i \leq 3$ \\
+      ii) $P_3$ depende de $P_1$ & $x_1 \geq x_3 \;\;\Leftrightarrow\;\; x_3 - x_1 \leq 0$ \\
+      iii) Exclusão mútua ($P_2, P_4$) & $x_2 + x_4 \leq 1$ \\
+      iv) Pelo menos um ($P_1, P_5$) & $x_1 + x_5 \geq 1$ \\
+      \bottomrule
+    \end{tabular}
+  \end{table}
+  \fonte{Elaborada pelos autores.}
+\end{frame}
+
+\begin{frame}{Item a) Função objetivo e restrições}
+  \begin{block}{Função objetivo e restrições}
+    \footnotesize
+    \[
+      \max \; Z = 9x_1 + 11x_2 + 14x_3 + 7x_4 + 5x_5
+    \]
+    Sujeito a:
+    \[
+      \begin{aligned}
+        4x_1 + 5x_2 + 6x_3 + 3x_4 + 2x_5 &\leq 12 && \text{(orçamento)} \\
+        x_1 + x_2 + x_3 + x_4 + x_5 &\leq 3 && \text{(máximo de 3 projetos)} \\
+        x_3 - x_1 &\leq 0 && \text{($P_3$ depende de $P_1$)} \\
+        x_2 + x_4 &\leq 1 && \text{(exclusão mútua $P_2, P_4$)} \\
+        x_1 + x_5 &\geq 1 && \text{(pelo menos um entre $P_1, P_5$)} \\
+        x_i &\in \{0, 1\}, \quad i \in \{1, 2, 3, 4, 5\} && \text{(domínio binário)}
+      \end{aligned}
+    \]
+  \end{block}
   \fonte{Elaborada pelos autores.}
 \end{frame}
 
 \section{Solução Manual}
 
-\begin{frame}{Item b) Abordagem gulosa e relaxação inicial}
+\begin{frame}{Item b) Abordagem gulosa intuitiva}
+  \begin{block}{Abordagem gulosa intuitiva}
+    \small
+    Priorizando os maiores retornos respeitando as restrições:
+    \begin{enumerate}\small
+      \item Projeto 3 tem maior retorno ($p_3 = 14$).
+      \item Dependência obriga incluir o projeto 1 ($c_1 + c_3 = 10$).
+      \item Restam $12 - 10 = 2$ de orçamento: cabe apenas o projeto 5 ($c_5 = 2$).
+    \end{enumerate}
+    \medskip
+    Combinação viável: $x = (1,0,1,0,1)$, custo $12$, retorno $Z = 28$.
+  \end{block}
+  \medskip
+  \begin{alertblock}{Por que verificar?}
+    \small
+    A heurística gulosa encontra uma boa solução viável, mas \textbf{não prova otimalidade}.
+  \end{alertblock}
+  \fonte{Elaborada pelos autores.}
+\end{frame}
+
+\begin{frame}{Item b) Passo 1: Relaxação linear na raiz ($P_0$)}
+  \begin{block}{Como é feita a relaxação linear}
+    \small
+    A partir do modelo inteiro, gera-se o Problema Linear (PL) de $P_0$:
+    \begin{itemize}\footnotesize
+      \item \textbf{Mantém-se} a função objetivo e \textbf{todas} as 5 restrições (orçamento $B = 12$ + 4 lógicas).
+      \item \textbf{Relaxa-se} apenas o domínio binário:
+        \[
+          \begin{gathered}
+            x_i \in \{0, 1\} \;\;\longrightarrow\;\; 0 \leq x_i \leq 1 \\
+            x_i \in \mathbb{R}, \quad i \in \{1,\dots,5\}
+          \end{gathered}
+        \]
+    \end{itemize}
+    Em maximização, o ótimo do PL fornece um \textbf{limite superior} ($Z_{\text{LP}}^{(0)} \geq Z^*$).
+  \end{block}
+  \fonte{Elaborada pelos autores.}
+\end{frame}
+
+\begin{frame}{Item b) Passo 2: Forma padrão para o Simplex}
   \begin{columns}[T]
-    \column{.47\linewidth}
-      \begin{block}{Abordagem gulosa intuitiva}
+    \column{.46\linewidth}
+      \begin{block}{Regras de padronização}
         \scriptsize
-        Priorizando os maiores retornos respeitando as restrições:
-        \begin{enumerate}\scriptsize
-          \item Projeto 3 tem maior retorno ($p_3 = 14$).
-          \item Dependência obriga incluir o projeto 1 ($c_1 + c_3 = 10$).
-          \item Restam $12 - 10 = 2$ de orçamento: cabe apenas o projeto 5 ($c_5 = 2$).
-        \end{enumerate}
-        \medskip
-        Combinação viável: $x = (1,0,1,0,1)$, custo $12$, retorno $Z = 28$.
+        Para aplicar o Simplex, converte-se o PL de $P_0$:
+        \begin{itemize}\scriptsize
+          \item \textbf{Folgas ($s_1,\dots,s_4 \geq 0$):} nas restrições $\leq$.
+          \item \textbf{Excesso ($e_5 \geq 0$):} na restrição $\geq$ (+ artificial na Fase 1, ou $-x_1-x_5+s_5=-1$ no Dual).
+          \item \textbf{Limites ($x_i \leq 1$):} folgas $x_i + u_i = 1$ ($u_i \geq 0$) ou \textit{bounds} no Simplex Limitado.
+          \item \textbf{Objetivo:} $\max Z \iff \min (-Z)$.
+        \end{itemize}
       \end{block}
-      \begin{alertblock}{Por que verificar?}
+    \column{.51\linewidth}
+      \begin{block}{Sistema na forma padrão}
         \scriptsize
-        A heurística gulosa encontra uma boa solução viável, mas \textbf{não prova otimalidade}.
-      \end{alertblock}
-    \column{.50\linewidth}
-      \begin{block}{Preparação do \textit{branch and bound} manual}
-        \scriptsize
-        Nos nós manuais, mantém-se o orçamento, fixações e $0 \leq x_i \leq 1$; demais lógicas são conferidas ao obter inteiro. Preenche-se por $p_i/c_i$ decrescente:
-        \begin{center}
-          \scriptsize
-          \begin{tabular}{cccccc}
-            \toprule
-            Projeto & 5 & 3 & 4 & 1 & 2 \\
-            \midrule
-            $p_i/c_i$ & 2,50 & 2,33 & 2,33 & 2,25 & 2,20 \\
-            \bottomrule
-          \end{tabular}
-        \end{center}
-        Como todos os retornos $p_i$ são inteiros, pode-se truncar o limitante superior ($\lfloor UB \rfloor$). Explora-se $x_i = 1$ primeiro.
+        \[
+          \begin{aligned}
+            4x_1 + 5x_2 + 6x_3 + 3x_4 + 2x_5 + s_1 &= 12 \\
+            x_1 + x_2 + x_3 + x_4 + x_5 + s_2 &= 3 \\
+            x_3 - x_1 + s_3 &= 0 \\
+            x_2 + x_4 + s_4 &= 1 \\
+            x_1 + x_5 - e_5 &= 1 \\
+            x_i, s_k, e_5 &\geq 0 \\
+            x_i &\leq 1
+          \end{aligned}
+        \]
       \end{block}
   \end{columns}
   \fonte{Elaborada pelos autores.}
 \end{frame}
 
-\begin{frame}{Item b) Árvore \textit{branch and bound} manual e prova por casos}
+\begin{frame}{Item b) Passo 3: Resolução do PL de $P_0$ (Simplex)}
+  \begin{block}{Solução obtida pelo Simplex na forma padrão}
+    \footnotesize
+    \begin{enumerate}\footnotesize
+      \item \textbf{Projetos 3 e 1 ($x_3 = 1, x_1 = 1$):} pela dependência ($x_3 \leq x_1$), escolher $P_3$ exige incluir $P_1$.\\
+        \textbf{Custo: $4 + 6 = 10$} (restam $2$ de orçamento e $1$ vaga) \quad\textbar\quad \textbf{Lucro: $9 + 14 = 23$}.
+      \item \textbf{Projeto 5 ($x_5 = 1$):} com os $2$ restantes, entra $P_5$, atendendo também $x_1 + x_5 \geq 1$.\\
+        \textbf{Custo: $2$} (total \textbf{$= 12$}, folga $s_1 = 0$) \quad\textbar\quad \textbf{Lucro: $5$} (total \textbf{$= 28$}).
+      \item \textbf{Projetos 2 e 4 ($x_2 = 0, x_4 = 0$):} sem orçamento ou vaga ($s_2 = 0$); todas as 5 restrições satisfeitas.
+    \end{enumerate}
+    \medskip
+    Solução ótima única do PL:
+    \[
+      x^{(0)} = (1, 0, 1, 0, 1)
+    \]
+    \[
+      Z_{\text{LP}}^{(0)} = 28
+    \]
+  \end{block}
+  \fonte{Elaborada pelos autores.}
+\end{frame}
+
+\begin{frame}{Item b) Passo 4: Árvore \textit{branch and bound} (1 nó)}
   \begin{columns}[c]
-    \column{.47\linewidth}
+    \column{.45\linewidth}
       \centering
-      \resizebox{\linewidth}{!}{%
       \begin{tikzpicture}[
-          no/.style={draw=black!55, fill=black!5, rounded corners=3pt, thick,
-                     font=\scriptsize, align=center, inner sep=3.5pt},
-          opt/.style={no, draw=green!50!black, fill=green!14, very thick},
-          bnd/.style={no, draw=black!45, fill=black!10},
-          edge/.style={-latex, thick, black!60}]
-        \node[no, fill=blue!10, draw=blue!55!black] (p0) at (0,0)
-          {\textbf{$P_0$ (Raiz)}\\$x=(\tfrac{1}{4},0,1,1,1)$\\$UB = 28{,}25$};
-        \node[opt] (p1) at (-1.75,-2.1)
-          {\textbf{$P_1$: Integral / Incumbente}\\$x=(1,0,1,0,1)$\\$Z^* = 28$};
-        \node[bnd] (p2) at (1.75,-2.1)
-          {\textbf{$P_2$: Podado por limite}\\$x=(0,\tfrac{1}{5},1,1,1)$\\$UB = 28{,}2 \Rightarrow \lfloor UB \rfloor = 28$};
-        \draw[edge] (p0) -- node[left, font=\scriptsize, xshift=-3pt] {$x_1 = 1$} (p1);
-        \draw[edge] (p0) -- node[right, font=\scriptsize, xshift=3pt] {$x_1 = 0$} (p2);
-      \end{tikzpicture}}
-      \legendafig{Árvore manual de 3 nós ($x^* = (1,0,1,0,1)$, $Z^* = 28$).}
-    \column{.50\linewidth}
-      \scriptsize
-      \textbf{Enumeração exaustiva por casos} (confirmação manual):
-      \begin{table}
-        \centering
-        \scriptsize
-        \setlength{\tabcolsep}{3.5pt}
-        \begin{tabular}{@{}llcc@{}}
-          \toprule
-          \textbf{Caso} & \textbf{Projetos} & \textbf{Custo} & \textbf{Status / Retorno} \\
-          \midrule
-          $x_1 = 0$ & $\{5\}$; $\{2,5\}$; $\{4,5\}$ & $2$ a $7$ & Máx.\ $Z = 16$ \\
-          \midrule
-          $x_1 = 1$ & $\{1,2,3\}$, $\{1,3,4\}$ & $15$, $13$ & Inv.\ (orçamento) \\
-          $x_1 = 1$ & $\{1,2,4\}$ & $12$ & Inv.\ (exclusão $P_2, P_4$) \\
-          $x_1 = 1$ & $\{1,2,5\}$, $\{1,4,5\}$ & $11$, $9$ & Viáveis ($25$ e $21$) \\
-          $x_1 = 1$ & \textbf{$\{1,3,5\}$} & \textbf{12} & \textbf{Ótimo ($Z^* = 28$)} \\
-          \bottomrule
-        \end{tabular}
-      \end{table}
-      Sem nós abertos na árvore: $x^* = (1,0,1,0,1)$ e $Z^* = 28$ é ótimo global.
+          opt/.style={draw=green!50!black, fill=green!14, rounded corners=3pt,
+                      very thick, font=\small, align=center, inner sep=8pt}]
+        \node[opt] (p0) at (0,0)
+          {\textbf{$P_0$ (Raiz): Integral / Incumbente}\\
+           $x^* = (1, 0, 1, 0, 1)$\\
+           $Z_{\text{LP}}^{(0)} = Z^* = 28$\\[3pt]
+           {\scriptsize Podado por integralidade}};
+      \end{tikzpicture}
+      \legendafig{Árvore de 1 único nó ($x^* = (1,0,1,0,1)$, $Z^* = 28$).}
+    \column{.52\linewidth}
+      \begin{block}{Critério de parada na raiz}
+        \footnotesize
+        \begin{itemize}\footnotesize
+          \item Todas as variáveis de $x^{(0)} = (1,0,1,0,1)$ já pertencem a $\{0, 1\}$.
+          \item \textbf{Não há variável fracionária} para ramificar.
+          \item Aplica-se \textbf{poda por integralidade} direto em $P_0$.
+          \item Sem nós abertos: $Z^* = 28$ é o ótimo global.
+        \end{itemize}
+      \end{block}
   \end{columns}
+  \fonte{Elaborada pelos autores.}
+\end{frame}
+
+\begin{frame}{Item b) Prova por casos (enumeração exaustiva)}
+  \small
+  \textbf{Enumeração exaustiva por casos} (confirmação manual):
+  \begin{table}
+    \centering
+    \small
+    \setlength{\tabcolsep}{6pt}
+    \begin{tabular}{@{}llcc@{}}
+      \toprule
+      \textbf{Caso} & \textbf{Projetos} & \textbf{Custo} & \textbf{Status / Retorno} \\
+      \midrule
+      $x_1 = 0$ & $\{5\}$; $\{2,5\}$; $\{4,5\}$ & $2$ a $7$ & Máx.\ $Z = 16$ \\
+      \midrule
+      $x_1 = 1$ & $\{1,2,3\}$, $\{1,3,4\}$ & $15$, $13$ & Inv.\ (orçamento) \\
+      $x_1 = 1$ & $\{1,2,4\}$ & $12$ & Inv.\ (exclusão $P_2, P_4$) \\
+      $x_1 = 1$ & $\{1,2,5\}$, $\{1,4,5\}$ & $11$, $9$ & Viáveis ($25$ e $21$) \\
+      $x_1 = 1$ & \textbf{$\{1,3,5\}$} & \textbf{12} & \textbf{Ótimo ($Z^* = 28$)} \\
+      \bottomrule
+    \end{tabular}
+  \end{table}
+  \centering
+  Sem nós abertos na árvore: $x^* = (1,0,1,0,1)$ e $Z^* = 28$ é ótimo global.
   \fonte{Elaborada pelos autores.}
 \end{frame}
 
 \comentario{Solução manual vs.\ execução automática}{
   \rot{Ligação com o próximo bloco:}
-  Na solução manual (item b), relaxamos as restrições lógicas e deixamos apenas o orçamento no cálculo rápido por $p_i/c_i$, gerando 3 nós ($P_0, P_1, P_2$). Já no programa computacional (item c), o Simplex Dual resolve cada nó com \textbf{todas} as restrições ativas --- o que torna o limite superior ainda mais apertado e resolve o problema inicial em um único nó.
+  Mantendo \textbf{todas} as restrições ativas na relaxação linear, tanto a resolução manual (item b) quanto o Simplex Dual do programa computacional (item c) já encontram a solução inteira $x^* = (1,0,1,0,1)$ ($Z^* = 28$) diretamente na raiz $P_0$, encerrando em 1 único nó por integralidade.
 }
 
 \section{Implementação Computacional}
@@ -232,7 +364,7 @@
     \draw[seta] (sol) -- (viz);
   \end{tikzpicture}}
   \legendafig{Desacoplamento entre modelagem, resolução via \texttt{scipy.optimize.linprog}, métricas e visualização.}
-  \fonte{Elaborada pelos autores com base em \citeonline{virtanen2020scipy} e \citeonline{huangfu2018parallelizing}.}
+  \fonte{Elaborada pelos autores.}
 \end{frame}
 
 \begin{frame}{Item c) Detalhes do Branch-and-Bound + Simplex Dual}
