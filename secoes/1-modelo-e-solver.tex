@@ -308,7 +308,6 @@
         \end{itemize}
       \end{block}
   \end{columns}
-  \fonte{Elaborada pelos autores.}
 \end{frame}
 
 \begin{frame}{Item b) Prova por casos (enumeração exaustiva)}
@@ -364,7 +363,6 @@
     \draw[seta] (sol) -- (viz);
   \end{tikzpicture}}
   \legendafig{Desacoplamento entre modelagem, resolução via \texttt{scipy.optimize.linprog}, métricas e visualização.}
-  \fonte{Elaborada pelos autores.}
 \end{frame}
 
 \begin{frame}{Item c) \texttt{ProjectSelectionModel}: registro e compilação}
@@ -492,14 +490,12 @@
   \fonte{Elaborada pelos autores a partir de \texttt{methods.py}.}
 \end{frame}
 
-\begin{frame}{Item c) Simplex Dual: biblioteca e entrada}
-  \begin{block}{Biblioteca e o que recebe do solver}
+\begin{frame}{Item c) Simplex Dual: método e biblioteca}
+  \begin{block}{Biblioteca e método utilizados}
     \small
-    Usa \texttt{scipy.optimize.linprog} com \texttt{method="highs-ds"} (Dual Revised Simplex do HiGHS) em \texttt{\_eval\_lp()}:
-    \begin{itemize}\footnotesize
-      \item Vetor objetivo $c = -p$ e matrizes \texttt{A\_ub}, \texttt{b\_ub}.
-      \item \texttt{bounds}: $(v, v)$ para variáveis em \texttt{fixations} e $(0.0, 1.0)$ para as livres.
-      \item \texttt{options=\{"time\_limit": remaining\_time\}}.
+    \begin{itemize}\small
+      \item \textbf{Biblioteca:} \texttt{scipy.optimize.linprog} (SciPy / HiGHS).
+      \item \textbf{Método:} \texttt{method="highs-ds"} (Dual Revised Simplex).
     \end{itemize}
   \end{block}
   \fonte{Elaborada pelos autores a partir de \texttt{methods.py}.}
@@ -515,20 +511,6 @@
       \item \texttt{status}: código do HiGHS ($0$ ótimo, $2$ inviável, $1$ limite, $-1$ exceção).
       \item \texttt{dt}: tempo gasto na chamada ao Simplex.
     \end{itemize}
-  \end{block}
-  \fonte{Elaborada pelos autores a partir de \texttt{methods.py}.}
-\end{frame}
-
-\begin{frame}{Item c) Armazenamento da incumbente (variáveis de controle)}
-  \begin{block}{Escopo local a \texttt{solve()} (sem estado global compartilhado)}
-    \small
-    Para manter execuções independentes e reentrantes, a incumbente não fica em variável global de módulo, mas em variáveis locais do método \texttt{solve()}:
-    \begin{itemize}\footnotesize
-      \item \texttt{incumbent\_x: Optional[np.ndarray] = None} --- melhor vetor binário encontrado.
-      \item \texttt{incumbent\_z: float = -math.inf} --- melhor valor objetivo $Z^*$ encontrado.
-    \end{itemize}
-    \medskip
-    \textbf{Quando atualiza:} em \texttt{PRUNED\_INTEGRAL}, se \texttt{incumbent\_x is None} ou \texttt{z > incumbent\_z + tol}, atualiza ambas, registra \texttt{(node\_id, tempo, z)} em \texttt{incumbent\_history} e ao final grava em \texttt{SolverMetrics} (\texttt{x\_best}, \texttt{z\_best}).
   \end{block}
   \fonte{Elaborada pelos autores a partir de \texttt{methods.py}.}
 \end{frame}
@@ -573,14 +555,8 @@
 
 \begin{frame}{Item c) Exemplo visual da árvore (\texttt{TreeVisualizer})}
   \centering
-  % Substitua o bloco abaixo pela imagem gerada pelo Graphviz, por exemplo:
-  % \includegraphics[height=.65\textheight,keepaspectratio]{arvore_exemplo.png}
-  \begin{tcolorbox}[width=.82\linewidth, height=.58\textheight, valign=center, halign=center,
-                    colback=black!4, colframe=black!35, arc=3pt]
-    {\small\textcolor{black!60}{[Espaço reservado para imagem gerada pelo \texttt{TreeVisualizer}]}}
-  \end{tcolorbox}
-  \legendafig{Árvore de busca gerada via \texttt{export\_graphviz}.}
-  \fonte{Elaborada pelos autores.}
+  \includegraphics[height=.64\textheight,keepaspectratio]{tree_demo_branching.png}
+  \legendafig{Árvore de busca gerada via \texttt{export\_graphviz} (Demo 3, $B = 10$).}
 \end{frame}
 
 \begin{frame}{Item c) Demonstração modular e suíte de testes}
