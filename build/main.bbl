@@ -1,0 +1,28 @@
+\providecommand{\abntreprintinfo}[1]{%
+ \citeonline{#1}}
+\setlength{\labelsep}{0pt}\begin{thebibliography}{}
+\providecommand{\abntrefinfo}[3]{}
+\providecommand{\abntbstabout}[1]{}
+\abntbstabout{v-1.9.7 }
+
+\bibitem[Hillier e Lieberman 2013]{hillier2013introducao}
+\abntrefinfo{Hillier e Lieberman}{HILLIER; LIEBERMAN}{2013}
+{HILLIER, F.~S.; LIEBERMAN, G.~J. \emph{Introdução à Pesquisa Operacional}.
+  9. ed. Porto Alegre: AMGH, 2013.}
+
+\bibitem[Huangfu e Hall 2018]{huangfu2018parallelizing}
+\abntrefinfo{Huangfu e Hall}{HUANGFU; HALL}{2018}
+{HUANGFU, Q.; HALL, J. A.~J. Parallelizing the dual revised simplex method.
+\emph{Mathematical Programming Computation}, v.~10, n.~1, p. 119--142, 2018.}
+
+\bibitem[Virtanen et al. 2020]{virtanen2020scipy}
+\abntrefinfo{Virtanen et al.}{VIRTANEN et al.}{2020}
+{VIRTANEN, P. et al. {SciPy} 1.0: Fundamental algorithms for scientific
+  computing in {Python}.
+\emph{Nature Methods}, v.~17, n.~3, p. 261--272, 2020.}
+
+\bibitem[Wolsey 1998]{wolsey1998integer}
+\abntrefinfo{Wolsey}{WOLSEY}{1998}
+{WOLSEY, L.~A. \emph{Integer Programming}. New York: Wiley-Interscience, 1998.}
+
+\end{thebibliography}
