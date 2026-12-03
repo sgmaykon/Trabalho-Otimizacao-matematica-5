@@ -501,20 +501,6 @@
   \fonte{Elaborada pelos autores a partir de \texttt{methods.py}.}
 \end{frame}
 
-\begin{frame}{Item c) Simplex Dual: retorno para o solver}
-  \begin{block}{O que retorna para o \texttt{BranchAndBoundSolver}}
-    \small
-    Devolve a tupla \texttt{(ub, x, status, dt)}:
-    \begin{itemize}\footnotesize
-      \item \texttt{ub = -float(res.fun)}: limitante superior do nó (quando \texttt{status == 0}).
-      \item \texttt{x}: vetor solução da relaxação linear.
-      \item \texttt{status}: código do HiGHS ($0$ ótimo, $2$ inviável, $1$ limite, $-1$ exceção).
-      \item \texttt{dt}: tempo gasto na chamada ao Simplex.
-    \end{itemize}
-  \end{block}
-  \fonte{Elaborada pelos autores a partir de \texttt{methods.py}.}
-\end{frame}
-
 \begin{frame}{Item c) Instrumentação e métricas (\texttt{SolverMetrics})}
   \begin{columns}[T]
     \column{.55\linewidth}
@@ -537,19 +523,6 @@
         \end{itemize}
       \end{block}
   \end{columns}
-  \fonte{Elaborada pelos autores a partir de \texttt{methods.py}.}
-\end{frame}
-
-\begin{frame}{Item c) Visualização da árvore (\texttt{TreeVisualizer})}
-  \begin{block}{Inspeção textual e exportação gráfica}
-    \small
-    Opera sobre \texttt{solver.nodes} (exige \texttt{store\_tree=True}) com garantia de consistência:
-    \begin{itemize}\footnotesize
-      \item \textbf{Invariante de ótimo:} só destaca \texttt{*ÓTIMO*} quando o status final é \texttt{OPTIMAL} (evita falso ótimo em \texttt{LIMIT\_REACHED}).
-      \item \textbf{\texttt{print\_text(max\_nodes)}:} imprime árvore indentada no terminal com \texttt{id}, profundidade, aresta ($x_k = 0/1$), \texttt{ub}, \texttt{status} e \texttt{sol}.
-      \item \textbf{\texttt{export\_graphviz(filename, fmt, max\_render\_nodes)}:} gera PNG, PDF ou SVG colorindo os nós por \texttt{NodeStatus} (azul: ramificado, verde: integral, vermelho: inviável, cinza: limite, amarelo: pendente).
-    \end{itemize}
-  \end{block}
   \fonte{Elaborada pelos autores a partir de \texttt{methods.py}.}
 \end{frame}
 
