@@ -1,12 +1,24 @@
 """
 run_experiments.py
 ==================
-Itens d), e) e f). Script NOVO (não altera os arquivos existentes):
-  d) gera instâncias maiores em ./inst, resolve com o B&B, grava a solução em
-     ./inst/solutions e passa cada solução pelo verificador independente;
-  e) compara 2^N com os nós efetivamente criados/avaliados (results/esforco.csv + figura);
-  f) varre o orçamento e o número de restrições lógicas (results/*.csv + figuras).
-Uso: python run_experiments.py [d] [e] [f]   (sem argumentos: executa tudo)
+Executa os experimentos dos itens d), e) e f) do trabalho.
+
+Item d):
+    Gera instâncias maiores, resolve cada uma com Branch-and-Bound, grava as
+    soluções e confere cada resultado com o verificador.
+
+Item e):
+    Compara o total de combinações possíveis, 2**N, com o número de nós
+    explorados pelo Branch-and-Bound.
+
+Item f):
+    Mede como mudanças no orçamento e no número de restrições lógicas afetam
+    o esforço computacional.
+
+Uso:
+    python run_experiments.py d e f
+
+Se nenhum item for informado, o script executa d, e e f.
 """
 
 from __future__ import annotations
@@ -14,129 +26,448 @@ from __future__ import annotations
 import csv
 import json
 import os
-import statistics as st
+import statistics
 import sys
+from typing import Any, Callable
 
-from instances import count_logical, generate_instance, load_instance, save_instance, to_model
-from methods import BranchAndBoundSolver
+from instances import (
+    count_logical,
+    generate_instance,
+    load_instance,
+    save_instance,
+    to_model,
+)
+from methods import BranchAndBoundSolver, SolverMetrics
 from verifier import verify
 
-INST, SOL, RES = "inst", os.path.join("inst", "solutions"), "results"
-MAX_NODES, TLIM = 200_000, 120.0
-SIZES = [10, 15, 20, 30, 40, 60, 80, 100, 200, 500, 1000]
-SEEDS = [1, 2, 3]
+
+# Diretórios usados para salvar as instâncias, soluções e resultados agregados.
+INSTANCE_DIRECTORY = "inst"
+SOLUTION_DIRECTORY = os.path.join(INSTANCE_DIRECTORY, "solutions")
+RESULTS_DIRECTORY = "results"
+
+# Limites iguais para as execuções dos experimentos d), e) e f).
+MAXIMUM_SEARCH_NODES = 200_000
+TIME_LIMIT_SECONDS = 120.0
+
+# No item d), usamos três sementes para cada tamanho de instância.
+INSTANCE_SIZES = [10, 15, 20, 30, 40, 60, 80, 100, 200, 500, 1000]
+RANDOM_SEEDS = [1, 2, 3]
 
 
-def solve(inst: dict):
-    s = BranchAndBoundSolver(to_model(inst), strategy="best_first", branching="most_fractional",
-                             max_nodes=MAX_NODES, time_limit=TLIM, store_tree=False)
-    return s.solve()
+def solve_instance(instance: dict[str, Any]) -> SolverMetrics:
+    """Resolve uma instância com os parâmetros fixos dos experimentos."""
+    model = to_model(instance)
+    solver = BranchAndBoundSolver(
+        model,
+        strategy="best_first",
+        branching="most_fractional",
+        max_nodes=MAXIMUM_SEARCH_NODES,
+        time_limit=TIME_LIMIT_SECONDS,
+        store_tree=False,
+    )
+    metrics = solver.solve()
+    return metrics
 
 
-def sol_dict(m) -> dict:
-    d = m.to_dict()
-    return {"status": m.status, "z": m.z_best,
-            "x": None if m.x_best is None else [int(v) for v in m.x_best],
-            "metrics": {k: d[k] for k in d if k not in ("x_best", "incumbent_history")}}
+def solution_to_dict(metrics: SolverMetrics) -> dict[str, Any]:
+    """Converte as métricas do solver para o formato salvo em JSON."""
+    metrics_dict = metrics.to_dict()
+
+    if metrics.x_best is None:
+        best_solution = None
+    else:
+        best_solution = []
+        for value in metrics.x_best:
+            best_solution.append(int(value))
+
+    stored_metrics = {}
+    for key, value in metrics_dict.items():
+        if key != "x_best" and key != "incumbent_history":
+            stored_metrics[key] = value
+
+    solution_data = {
+        "status": metrics.status,
+        "z": metrics.z_best,
+        "x": best_solution,
+        "metrics": stored_metrics,
+    }
+    return solution_data
 
 
 def stage_d() -> None:
-    os.makedirs(SOL, exist_ok=True)
-    rows = []
-    for n in SIZES:
-        for s in SEEDS:
-            inst = generate_instance(n, s)
-            path = os.path.join(INST, inst["name"] + ".json")
-            save_instance(inst, path)
-            m = solve(inst)
-            sd = sol_dict(m)
-            with open(os.path.join(SOL, inst["name"] + ".sol.json"), "w") as f:
-                json.dump(sd, f, indent=1)
-            # releitura do disco: o verificador só enxerga os arquivos
-            rep = verify(load_instance(path), json.load(open(os.path.join(SOL, inst["name"] + ".sol.json"))))
-            rows.append({"instance": inst["name"], "n": n, "seed": s, "budget": inst["budget"],
-                         "logical": count_logical(inst), "status": m.status, "z": m.z_best,
-                         "nodes": m.nodes_created, "time": round(m.total_time, 3),
-                         "verified": rep["ok"], "ref_solver": rep["reference_solver"],
-                         "z_ref": rep["z_reference"], "errors": "; ".join(rep["errors"])})
-            print(f"{inst['name']:<16} {m.status:<9} z={m.z_best} nós={m.nodes_created:<6} "
-                  f"verif={'OK' if rep['ok'] else 'FALHOU ' + str(rep['errors'])}")
-    write_csv(os.path.join(RES, "instancias.csv"), rows)
+    """Gera, resolve e verifica as instâncias maiores do item d)."""
+    os.makedirs(SOLUTION_DIRECTORY, exist_ok=True)
+    result_rows = []
+
+    for number_of_projects in INSTANCE_SIZES:
+        for random_seed in RANDOM_SEEDS:
+            instance = generate_instance(number_of_projects, random_seed)
+            instance_path = os.path.join(
+                INSTANCE_DIRECTORY,
+                instance["name"] + ".json",
+            )
+            save_instance(instance, instance_path)
+
+            metrics = solve_instance(instance)
+            solution_data = solution_to_dict(metrics)
+            solution_path = os.path.join(
+                SOLUTION_DIRECTORY,
+                instance["name"] + ".sol.json",
+            )
+
+            with open(solution_path, "w", encoding="utf-8") as solution_file:
+                json.dump(solution_data, solution_file, ensure_ascii=False, indent=1)
+
+            # Releia os arquivos gravados: o verificador recebe apenas os dados
+            # persistidos, sem compartilhar objetos internos do solver.
+            saved_instance = load_instance(instance_path)
+            with open(solution_path, encoding="utf-8") as solution_file:
+                saved_solution = json.load(solution_file)
+            verification_report = verify(saved_instance, saved_solution)
+
+            result_row = {
+                "instance": instance["name"],
+                "n": number_of_projects,
+                "seed": random_seed,
+                "budget": instance["budget"],
+                "logical": count_logical(instance),
+                "status": metrics.status,
+                "z": metrics.z_best,
+                "nodes": metrics.nodes_created,
+                "time": round(metrics.total_time, 3),
+                "verified": verification_report["ok"],
+                "ref_solver": verification_report["reference_solver"],
+                "z_ref": verification_report["z_reference"],
+                "errors": "; ".join(verification_report["errors"]),
+            }
+            result_rows.append(result_row)
+
+            if verification_report["ok"]:
+                verification_text = "OK"
+            else:
+                verification_text = (
+                    "FALHOU " + str(verification_report["errors"])
+                )
+
+            print(
+                f"{instance['name']:<16} "
+                f"{metrics.status:<9} "
+                f"z={metrics.z_best} "
+                f"nós={metrics.nodes_created:<6} "
+                f"verif={verification_text}"
+            )
+
+    output_path = os.path.join(RESULTS_DIRECTORY, "instancias.csv")
+    write_csv(output_path, result_rows)
 
 
-def write_csv(path: str, rows: list[dict]) -> None:
-    os.makedirs(os.path.dirname(path), exist_ok=True)
-    with open(path, "w", newline="", encoding="utf-8") as f:
-        w = csv.DictWriter(f, fieldnames=list(rows[0]))
-        w.writeheader()
-        w.writerows(rows)
+def write_csv(path: str, rows: list[dict[str, Any]]) -> None:
+    """Grava uma lista de dicionários em um arquivo CSV."""
+    if len(rows) == 0:
+        raise ValueError("Não é possível gravar um CSV sem linhas de dados.")
+
+    output_directory = os.path.dirname(path)
+    os.makedirs(output_directory, exist_ok=True)
+
+    # Cada dicionário usa as mesmas chaves. A primeira linha fornece os nomes
+    # das colunas que serão gravadas no cabeçalho.
+    first_row = rows[0]
+    column_names = []
+    for column_name in first_row:
+        column_names.append(column_name)
+
+    with open(path, "w", newline="", encoding="utf-8") as csv_file:
+        writer = csv.DictWriter(csv_file, fieldnames=column_names)
+        writer.writeheader()
+        writer.writerows(rows)
 
 
 def stage_e() -> None:
+    """Calcula as estatísticas de esforço e gera o gráfico do item e)."""
     import matplotlib
+
     matplotlib.use("Agg")
+
     import matplotlib.pyplot as plt
 
-    rows = list(csv.DictReader(open(os.path.join(RES, "instancias.csv"), encoding="utf-8")))
-    agg = []
-    for n in SIZES:
-        r = [x for x in rows if int(x["n"]) == n]
-        nodes = [int(x["nodes"]) for x in r]
-        agg.append({"n": n, "combinacoes_2N": 2 ** n, "nos_medio": round(st.mean(nodes), 1),
-                    "nos_max": max(nodes), "fracao_explorada": st.mean(nodes) / 2 ** n,
-                    "tempo_medio_s": round(st.mean(float(x["time"]) for x in r), 3)})
-    write_csv(os.path.join(RES, "esforco.csv"), agg)
-    fig, ax = plt.subplots(figsize=(6, 3.8))
-    sub = [x for x in agg if x["n"] <= 100]  # até N=100 (acima disso 2^N estoura a escala; ver tabela)
-    ax.semilogy([x["n"] for x in sub], [x["combinacoes_2N"] for x in sub], "o-", label="$2^N$ combinações")
-    ax.semilogy([x["n"] for x in sub], [x["nos_medio"] for x in sub], "s-", label="nós criados (média)")
-    ax.set_xlabel("N (projetos)"); ax.set_ylabel("quantidade (escala log)"); ax.grid(alpha=.3); ax.legend()
-    fig.tight_layout(); fig.savefig(os.path.join(RES, "esforco.pdf"))
-    for a in agg:
-        print(a)
+    input_path = os.path.join(RESULTS_DIRECTORY, "instancias.csv")
+    with open(input_path, encoding="utf-8") as csv_file:
+        instance_rows = list(csv.DictReader(csv_file))
+
+    aggregate_rows = []
+
+    for number_of_projects in INSTANCE_SIZES:
+        rows_for_size = []
+        for row in instance_rows:
+            row_size = int(row["n"])
+            if row_size == number_of_projects:
+                rows_for_size.append(row)
+
+        node_counts = []
+        elapsed_times = []
+        for row in rows_for_size:
+            node_counts.append(int(row["nodes"]))
+            elapsed_times.append(float(row["time"]))
+
+        average_nodes = statistics.mean(node_counts)
+        average_time = statistics.mean(elapsed_times)
+        possible_combinations = 2 ** number_of_projects
+        explored_fraction = average_nodes / possible_combinations
+
+        aggregate_row = {
+            "n": number_of_projects,
+            "combinacoes_2N": possible_combinations,
+            "nos_medio": round(average_nodes, 1),
+            "nos_max": max(node_counts),
+            "fracao_explorada": explored_fraction,
+            "tempo_medio_s": round(average_time, 3),
+        }
+        aggregate_rows.append(aggregate_row)
+
+    output_path = os.path.join(RESULTS_DIRECTORY, "esforco.csv")
+    write_csv(output_path, aggregate_rows)
+
+    # O gráfico mostra até N=100 para que a escala logarítmica fique legível.
+    chart_rows = []
+    for row in aggregate_rows:
+        if row["n"] <= 100:
+            chart_rows.append(row)
+
+    project_counts = []
+    combination_counts = []
+    average_node_counts = []
+    for row in chart_rows:
+        project_counts.append(row["n"])
+        combination_counts.append(row["combinacoes_2N"])
+        average_node_counts.append(row["nos_medio"])
+
+    figure, axes = plt.subplots(figsize=(6, 3.8))
+    axes.semilogy(
+        project_counts,
+        combination_counts,
+        "o-",
+        label="$2^N$ combinações",
+    )
+    axes.semilogy(
+        project_counts,
+        average_node_counts,
+        "s-",
+        label="nós criados (média)",
+    )
+    axes.set_xlabel("N (projetos)")
+    axes.set_ylabel("quantidade (escala log)")
+    axes.grid(alpha=0.3)
+    axes.legend()
+    figure.tight_layout()
+
+    chart_path = os.path.join(RESULTS_DIRECTORY, "esforco.pdf")
+    figure.savefig(chart_path)
+
+    for row in aggregate_rows:
+        print(row)
 
 
-def sweep(make, values, n=40, seeds=range(1, 6)):
-    out = []
-    for v in values:
-        nodes, times, logical = [], [], []
-        for s in seeds:
-            inst = make(v, s, n)
-            m = solve(inst)
-            rep = verify(inst, sol_dict(m))
-            assert rep["ok"], rep["errors"]
-            nodes.append(m.nodes_created); times.append(m.total_time); logical.append(count_logical(inst))
-        out.append({"valor": v, "logicas_medio": st.mean(logical), "nos_medio": st.mean(nodes),
-                    "nos_max": max(nodes), "nos_min": min(nodes), "tempo_medio_s": st.mean(times)})
-        print(out[-1])
-    return out
+def sweep_instances(
+    instance_factory: Callable[[float, int, int], dict[str, Any]],
+    values: list[float],
+    number_of_projects: int = 40,
+    seeds: range = range(1, 6),
+) -> list[dict[str, Any]]:
+    """
+    Executa um grupo de experimentos para vários valores de um parâmetro.
+
+    `instance_factory` recebe, nesta ordem, o valor testado, a semente
+    aleatória e o número de projetos. O restante dos parâmetros da instância
+    fica definido pela função que cria cada instância.
+    """
+    result_rows = []
+
+    for tested_value in values:
+        node_counts = []
+        elapsed_times = []
+        logical_constraint_counts = []
+
+        for random_seed in seeds:
+            instance = instance_factory(
+                tested_value,
+                random_seed,
+                number_of_projects,
+            )
+            metrics = solve_instance(instance)
+            solution_data = solution_to_dict(metrics)
+            verification_report = verify(instance, solution_data)
+
+            assert verification_report["ok"], verification_report["errors"]
+
+            node_counts.append(metrics.nodes_created)
+            elapsed_times.append(metrics.total_time)
+            logical_constraint_counts.append(count_logical(instance))
+
+        result_row = {
+            "valor": tested_value,
+            "logicas_medio": statistics.mean(logical_constraint_counts),
+            "nos_medio": statistics.mean(node_counts),
+            "nos_max": max(node_counts),
+            "nos_min": min(node_counts),
+            "tempo_medio_s": statistics.mean(elapsed_times),
+        }
+        result_rows.append(result_row)
+        print(result_row)
+
+    return result_rows
+
+
+def make_budget_experiment_instance(
+    budget_ratio: float,
+    random_seed: int,
+    number_of_projects: int,
+) -> dict[str, Any]:
+    """Cria uma instância para testar um valor específico do orçamento."""
+    instance = generate_instance(
+        n=number_of_projects,
+        seed=random_seed,
+        budget_ratio=budget_ratio,
+    )
+    return instance
+
+
+def make_logical_constraints_experiment_instance(
+    scale: float,
+    random_seed: int,
+    number_of_projects: int,
+) -> dict[str, Any]:
+    """
+    Cria uma instância para testar uma escala de quantidade de restrições.
+
+    A escala multiplica as quantidades padrão: metade de N para dependências,
+    um terço de N para exclusões e um sexto de N para grupos "pelo menos um".
+    """
+    dependency_count = int(scale * number_of_projects / 2)
+    exclusion_count = int(scale * number_of_projects / 3)
+    at_least_one_count = int(scale * number_of_projects / 6)
+
+    instance = generate_instance(
+        n=number_of_projects,
+        seed=random_seed,
+        n_dep=dependency_count,
+        n_excl=exclusion_count,
+        n_alo=at_least_one_count,
+    )
+    return instance
+
+
+def save_sweep_plot(
+    rows: list[dict[str, Any]],
+    x_values: list[float],
+    x_axis_label: str,
+    output_name: str,
+) -> None:
+    """Gera o gráfico de nós criados para um dos experimentos do item f)."""
+    import matplotlib
+
+    matplotlib.use("Agg")
+
+    import matplotlib.pyplot as plt
+
+    minimum_nodes = []
+    maximum_nodes = []
+    average_nodes = []
+    for row in rows:
+        minimum_nodes.append(row["nos_min"])
+        maximum_nodes.append(row["nos_max"])
+        average_nodes.append(row["nos_medio"])
+
+    figure, axes = plt.subplots(figsize=(6, 3.8))
+    axes.fill_between(
+        x_values,
+        minimum_nodes,
+        maximum_nodes,
+        alpha=0.2,
+    )
+    axes.plot(
+        x_values,
+        average_nodes,
+        "o-",
+        label="nós criados (média; faixa min–max)",
+    )
+    axes.set_yscale("log")
+    axes.set_xlabel(x_axis_label)
+    axes.set_ylabel("nós criados")
+    axes.grid(alpha=0.3)
+    axes.legend()
+    figure.tight_layout()
+
+    output_path = os.path.join(RESULTS_DIRECTORY, output_name + ".pdf")
+    figure.savefig(output_path)
 
 
 def stage_f() -> None:
-    import matplotlib
-    matplotlib.use("Agg")
-    import matplotlib.pyplot as plt
+    """Executa os experimentos de orçamento e restrições lógicas do item f)."""
+    number_of_projects = 40
+    experiment_seeds = range(1, 6)
 
-    n = 40
-    ratios = [0.05, 0.1, 0.2, 0.3, 0.4, 0.5, 0.6, 0.7, 0.8, 0.9]
-    a = sweep(lambda v, s, n: generate_instance(n, s, budget_ratio=v), ratios, n)
-    write_csv(os.path.join(RES, "orcamento.csv"), a)
-    # fator de escala k: k*n/2 dependências, k*n/3 exclusões, k*n/6 "pelo menos um"
-    ks = [0, 0.5, 1, 2, 3, 4, 6]
-    b = sweep(lambda k, s, n: generate_instance(n, s, n_dep=int(k * n / 2), n_excl=int(k * n / 3),
-                                                n_alo=int(k * n / 6)), ks, n)
-    write_csv(os.path.join(RES, "logicas.csv"), b)
-    for rows, xs, xl, fn in ((a, ratios, "orçamento $B/\\sum c_i$", "orcamento"),
-                             (b, [r["logicas_medio"] for r in b], "nº de restrições lógicas", "logicas")):
-        fig, ax = plt.subplots(figsize=(6, 3.8))
-        ax.fill_between(xs, [r["nos_min"] for r in rows], [r["nos_max"] for r in rows], alpha=.2)
-        ax.plot(xs, [r["nos_medio"] for r in rows], "o-", label="nós criados (média; faixa min–max)")
-        ax.set_yscale("log"); ax.set_xlabel(xl); ax.set_ylabel("nós criados")
-        ax.grid(alpha=.3); ax.legend(); fig.tight_layout(); fig.savefig(os.path.join(RES, fn + ".pdf"))
+    # Cada valor representa uma fração da soma dos custos da instância.
+    budget_ratios = [
+        0.05,
+        0.1,
+        0.2,
+        0.3,
+        0.4,
+        0.5,
+        0.6,
+        0.7,
+        0.8,
+        0.9,
+    ]
+    budget_rows = sweep_instances(
+        instance_factory=make_budget_experiment_instance,
+        values=budget_ratios,
+        number_of_projects=number_of_projects,
+        seeds=experiment_seeds,
+    )
+    budget_csv_path = os.path.join(RESULTS_DIRECTORY, "orcamento.csv")
+    write_csv(budget_csv_path, budget_rows)
+
+    # A escala 1.0 representa as quantidades padrão: N/2, N/3 e N/6.
+    logical_constraint_scales = [0, 0.5, 1, 2, 3, 4, 6]
+    logical_rows = sweep_instances(
+        instance_factory=make_logical_constraints_experiment_instance,
+        values=logical_constraint_scales,
+        number_of_projects=number_of_projects,
+        seeds=experiment_seeds,
+    )
+    logical_csv_path = os.path.join(RESULTS_DIRECTORY, "logicas.csv")
+    write_csv(logical_csv_path, logical_rows)
+
+    logical_x_values = []
+    for row in logical_rows:
+        logical_x_values.append(row["logicas_medio"])
+
+    save_sweep_plot(
+        rows=budget_rows,
+        x_values=budget_ratios,
+        x_axis_label="orçamento $B/\\sum c_i$",
+        output_name="orcamento",
+    )
+    save_sweep_plot(
+        rows=logical_rows,
+        x_values=logical_x_values,
+        x_axis_label="nº de restrições lógicas",
+        output_name="logicas",
+    )
 
 
 if __name__ == "__main__":
-    st_ = set(sys.argv[1:]) or {"d", "e", "f"}
-    if "d" in st_: stage_d()
-    if "e" in st_: stage_e()
-    if "f" in st_: stage_f()
+    requested_stages = sys.argv[1:]
+    if len(requested_stages) == 0:
+        requested_stages = ["d", "e", "f"]
+
+    if "d" in requested_stages:
+        stage_d()
+
+    if "e" in requested_stages:
+        stage_e()
+
+    if "f" in requested_stages:
+        stage_f()
