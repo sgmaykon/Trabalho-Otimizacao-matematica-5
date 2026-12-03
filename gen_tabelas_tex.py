@@ -1,5 +1,8 @@
 """Gera results/tabelas.tex (tabelas dos itens d, e, f) a partir dos CSVs. Arquivo novo."""
+
 import csv
+
+
 rd = lambda p: list(csv.DictReader(open(p, encoding="utf-8")))
 inst, esf, orc, lg = (rd(f"results/{n}.csv") for n in ("instancias", "esforco", "orcamento", "logicas"))
 sci = lambda v: ("%.1e" % float(v)).replace("e-0", "e-").replace("e+0", "e+")

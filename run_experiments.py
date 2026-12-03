@@ -30,6 +30,14 @@ import statistics
 import sys
 from typing import Any, Callable
 
+try:
+    import matplotlib
+except ModuleNotFoundError:
+    plt = None
+else:
+    matplotlib.use("Agg")
+    import matplotlib.pyplot as plt
+
 from instances import (
     count_logical,
     generate_instance,
@@ -53,6 +61,8 @@ TIME_LIMIT_SECONDS = 120.0
 # No item d), usamos três sementes para cada tamanho de instância.
 INSTANCE_SIZES = [10, 15, 20, 30, 40, 60, 80, 100, 200, 500, 1000]
 RANDOM_SEEDS = [1, 2, 3]
+BUDGET_SWEEP_MIN_RATIO = 0.05
+LOGICAL_CONSTRAINT_SWEEP_MAX_SCALE = 6
 
 
 def solve_instance(instance: dict[str, Any]) -> SolverMetrics:
@@ -185,11 +195,10 @@ def write_csv(path: str, rows: list[dict[str, Any]]) -> None:
 
 def stage_e() -> None:
     """Calcula as estatísticas de esforço e gera o gráfico do item e)."""
-    import matplotlib
-
-    matplotlib.use("Agg")
-
-    import matplotlib.pyplot as plt
+    if plt is None:
+        raise ModuleNotFoundError(
+            "A etapa e requer matplotlib; instale a dependência para gerar os gráficos."
+        )
 
     input_path = os.path.join(RESULTS_DIRECTORY, "instancias.csv")
     with open(input_path, encoding="utf-8") as csv_file:
@@ -323,12 +332,14 @@ def make_budget_experiment_instance(
     random_seed: int,
     number_of_projects: int,
 ) -> dict[str, Any]:
-    """Cria uma instância para testar um valor específico do orçamento."""
+    """Varia apenas o orçamento de uma instância-base fixa por seed."""
     instance = generate_instance(
         n=number_of_projects,
         seed=random_seed,
-        budget_ratio=budget_ratio,
+        budget_ratio=BUDGET_SWEEP_MIN_RATIO,
     )
+    total_cost = sum(instance["costs"])
+    instance["budget"] = max(1, round(budget_ratio * total_cost))
     return instance
 
 
@@ -340,19 +351,30 @@ def make_logical_constraints_experiment_instance(
     """
     Cria uma instância para testar uma escala de quantidade de restrições.
 
-    A escala multiplica as quantidades padrão: metade de N para dependências,
-    um terço de N para exclusões e um sexto de N para grupos "pelo menos um".
+    Cada escala seleciona prefixos de uma mesma instância-base, mantendo custos,
+    retornos e restrições aninhados entre as configurações.
     """
     dependency_count = int(scale * number_of_projects / 2)
     exclusion_count = int(scale * number_of_projects / 3)
-    at_least_one_count = int(scale * number_of_projects / 6)
 
     instance = generate_instance(
         n=number_of_projects,
         seed=random_seed,
-        n_dep=dependency_count,
-        n_excl=exclusion_count,
-        n_alo=at_least_one_count,
+        n_dep=int(LOGICAL_CONSTRAINT_SWEEP_MAX_SCALE * number_of_projects / 2),
+        n_excl=int(LOGICAL_CONSTRAINT_SWEEP_MAX_SCALE * number_of_projects / 3),
+    )
+    dependencies = [
+        constraint
+        for constraint in instance["constraints"]
+        if constraint["kind"] == "dependency"
+    ]
+    exclusions = [
+        constraint
+        for constraint in instance["constraints"]
+        if constraint["kind"] == "exclusion"
+    ]
+    instance["constraints"] = (
+        dependencies[:dependency_count] + exclusions[:exclusion_count]
     )
     return instance
 
@@ -364,12 +386,6 @@ def save_sweep_plot(
     output_name: str,
 ) -> None:
     """Gera o gráfico de nós criados para um dos experimentos do item f)."""
-    import matplotlib
-
-    matplotlib.use("Agg")
-
-    import matplotlib.pyplot as plt
-
     minimum_nodes = []
     maximum_nodes = []
     average_nodes = []
@@ -395,7 +411,7 @@ def save_sweep_plot(
     axes.set_xlabel(x_axis_label)
     axes.set_ylabel("nós criados")
     axes.grid(alpha=0.3)
-    axes.legend()
+    axes.legend(loc="upper right")
     figure.tight_layout()
 
     output_path = os.path.join(RESULTS_DIRECTORY, output_name + ".pdf")
@@ -404,12 +420,17 @@ def save_sweep_plot(
 
 def stage_f() -> None:
     """Executa os experimentos de orçamento e restrições lógicas do item f)."""
+    if plt is None:
+        raise ModuleNotFoundError(
+            "A etapa f requer matplotlib; instale a dependência para gerar os gráficos."
+        )
+
     number_of_projects = 40
     experiment_seeds = range(1, 6)
 
     # Cada valor representa uma fração da soma dos custos da instância.
     budget_ratios = [
-        0.05,
+        BUDGET_SWEEP_MIN_RATIO,
         0.1,
         0.2,
         0.3,
@@ -429,8 +450,16 @@ def stage_f() -> None:
     budget_csv_path = os.path.join(RESULTS_DIRECTORY, "orcamento.csv")
     write_csv(budget_csv_path, budget_rows)
 
-    # A escala 1.0 representa as quantidades padrão: N/2, N/3 e N/6.
-    logical_constraint_scales = [0, 0.5, 1, 2, 3, 4, 6]
+    # A escala 1.0 representa as quantidades padrão: N/2 e N/3.
+    logical_constraint_scales = [
+        0,
+        0.5,
+        1,
+        2,
+        3,
+        4,
+        LOGICAL_CONSTRAINT_SWEEP_MAX_SCALE,
+    ]
     logical_rows = sweep_instances(
         instance_factory=make_logical_constraints_experiment_instance,
         values=logical_constraint_scales,
@@ -446,8 +475,8 @@ def stage_f() -> None:
 
     save_sweep_plot(
         rows=budget_rows,
-        x_values=budget_ratios,
-        x_axis_label="orçamento $B/\\sum c_i$",
+        x_values=[ratio * 100 for ratio in budget_ratios],
+        x_axis_label="orçamento (% do custo total)",
         output_name="orcamento",
     )
     save_sweep_plot(

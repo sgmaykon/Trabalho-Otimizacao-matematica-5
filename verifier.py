@@ -26,6 +26,15 @@ import sys
 from itertools import product
 from typing import Any
 
+try:
+    import numpy as np
+    from scipy.optimize import Bounds, LinearConstraint, milp
+except ModuleNotFoundError:
+    np = None
+    Bounds = None
+    LinearConstraint = None
+    milp = None
+
 
 FEASIBILITY_TOLERANCE = 1e-9
 OBJECTIVE_TOLERANCE = 1e-6
@@ -143,8 +152,10 @@ def _exhaustive_opt(instance: dict[str, Any]) -> float | None:
 
 def _milp_opt(instance: dict[str, Any]) -> float | None:
     """Encontra o ótimo usando a interface MILP do SciPy e o backend HiGHS."""
-    import numpy as np
-    from scipy.optimize import Bounds, LinearConstraint, milp
+    if np is None or Bounds is None or LinearConstraint is None or milp is None:
+        raise ModuleNotFoundError(
+            "A verificação de instâncias com N > 20 requer numpy e scipy."
+        )
 
     number_of_projects = instance["n"]
 
@@ -195,6 +206,7 @@ def _milp_opt(instance: dict[str, Any]) -> float | None:
         integrality=variable_integrality,
         bounds=variable_bounds,
         constraints=linear_constraints,
+        options={"mip_rel_gap": 0.0},
     )
 
     if result.status != 0:

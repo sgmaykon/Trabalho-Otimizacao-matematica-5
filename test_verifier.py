@@ -3,9 +3,17 @@
 from __future__ import annotations
 
 import json
+from types import SimpleNamespace
 from typing import Any
 
-from instances import generate_instance
+import pytest
+
+import verifier
+from instances import count_logical, generate_instance, load_instance
+from run_experiments import (
+    make_budget_experiment_instance,
+    make_logical_constraints_experiment_instance,
+)
 from verifier import verify
 
 
@@ -21,12 +29,46 @@ def load_saved_solution(instance_name: str) -> dict[str, Any]:
 
 def test_accepts_solver_output() -> None:
     """Aceita uma solução gerada pelo solver para uma instância maior."""
-    instance = generate_instance(30, 1)
+    instance = load_instance("inst/inst_n30_s1.json")
     solution = load_saved_solution("inst_n30_s1")
 
     report = verify(instance, solution)
 
     assert report["ok"]
+
+
+def test_generated_instances_use_only_dependencies_and_exclusions() -> None:
+    """O gerador inclui somente dependências e incompatibilidades."""
+    instance = generate_instance(40, 1)
+
+    constraint_kinds = {constraint["kind"] for constraint in instance["constraints"]}
+
+    assert constraint_kinds == {"dependency", "exclusion"}
+    assert count_logical(instance) == 33
+
+
+def test_budget_sweep_changes_only_the_budget() -> None:
+    low_budget = make_budget_experiment_instance(0.05, 1, 40)
+    high_budget = make_budget_experiment_instance(0.9, 1, 40)
+
+    assert low_budget["costs"] == high_budget["costs"]
+    assert low_budget["profits"] == high_budget["profits"]
+    assert low_budget["constraints"] == high_budget["constraints"]
+    assert low_budget["budget"] < high_budget["budget"]
+
+
+def test_logical_constraint_sweep_uses_nested_constraints() -> None:
+    fewer_constraints = make_logical_constraints_experiment_instance(1, 1, 40)
+    more_constraints = make_logical_constraints_experiment_instance(2, 1, 40)
+    fewer_names = {item["name"] for item in fewer_constraints["constraints"]}
+    more_names = {item["name"] for item in more_constraints["constraints"]}
+
+    assert fewer_constraints["costs"] == more_constraints["costs"]
+    assert fewer_constraints["profits"] == more_constraints["profits"]
+    assert fewer_constraints["budget"] == more_constraints["budget"]
+    assert fewer_names <= more_names
+    assert count_logical(fewer_constraints) == 33
+    assert count_logical(more_constraints) == 66
 
 
 def test_rejects_budget_violation() -> None:
@@ -104,3 +146,18 @@ def test_rejects_bad_binary_value() -> None:
     report = verify(instance, invalid_solution)
 
     assert not report["ok"]
+
+
+def test_milp_reference_requires_zero_relative_gap(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    options_seen: dict[str, Any] = {}
+
+    def fake_milp(*args: Any, **kwargs: Any) -> SimpleNamespace:
+        options_seen.update(kwargs["options"])
+        return SimpleNamespace(status=0, fun=-123.0)
+
+    monkeypatch.setattr(verifier, "milp", fake_milp)
+
+    assert verifier._milp_opt(generate_instance(30, 1)) == 123.0
+    assert options_seen["mip_rel_gap"] == 0.0

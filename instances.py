@@ -29,6 +29,7 @@ restrição e é usado apenas em contagens e relatórios.
 from __future__ import annotations
 
 import json
+import math
 import random
 from typing import Any
 
@@ -41,8 +42,6 @@ def generate_instance(
     budget_ratio: float = 0.4,
     n_dep: int | None = None,
     n_excl: int | None = None,
-    n_alo: int | None = None,
-    card_ratio: float = 0.5,
     name: str | None = None,
 ) -> dict[str, Any]:
     """
@@ -64,21 +63,14 @@ def generate_instance(
         n_excl:
             Número de restrições de exclusão entre pares. Se não for informado,
             usa aproximadamente um terço do número de projetos.
-        n_alo:
-            Número de restrições que exigem escolher ao menos um projeto de um
-            grupo de dois ou três projetos. Se não for informado, usa
-            aproximadamente um sexto do número de projetos, com mínimo de um.
-        card_ratio:
-            Fração de projetos que pode ser escolhida, usada para definir o
-            limite de cardinalidade.
         name:
             Nome opcional da instância. Se omitido, o nome é formado a partir
             do número de projetos e da semente.
 
-    Os custos são inteiros entre 10 e 60. Os retornos são gerados próximos dos
-    custos, com variação aleatória. Uma solução viável é escolhida antes das
-    restrições lógicas; cada restrição sorteada precisa ser compatível com essa
-    solução.
+    Os custos são inteiros entre 10 e 60. Os retornos brutos são sorteados entre
+    130% e 180% do custo, garantindo retorno bruto maior que o investimento.
+    Uma solução viável é escolhida antes das restrições lógicas; cada restrição
+    sorteada precisa ser compatível com essa solução.
     """
     rng = random.Random(seed)
 
@@ -86,9 +78,6 @@ def generate_instance(
         n_dep = n // 2
     if n_excl is None:
         n_excl = n // 3
-    if n_alo is None:
-        n_alo = max(1, n // 6)
-
     costs = []
     for _project_index in range(n):
         project_cost = rng.randint(10, 60)
@@ -96,11 +85,17 @@ def generate_instance(
 
     profits = []
     for project_cost in costs:
-        profit_variation = rng.uniform(0.85, 1.25)
+        profit_variation = rng.uniform(1.3, 1.8)
         random_adjustment = rng.randint(-3, 3)
-        project_profit = round(project_cost * profit_variation + random_adjustment)
-        if project_profit < 1:
-            project_profit = 1
+        minimum_return = math.ceil(project_cost * 1.3)
+        maximum_return = math.floor(project_cost * 1.8)
+        project_profit = round(
+            project_cost * profit_variation + random_adjustment
+        )
+        project_profit = min(
+            maximum_return,
+            max(minimum_return, project_profit),
+        )
         profits.append(project_profit)
 
     total_cost = 0
@@ -113,13 +108,7 @@ def generate_instance(
     if budget < 1:
         budget = 1
 
-    cardinality_before_rounding = card_ratio * n
-    rounded_cardinality_limit = round(cardinality_before_rounding)
-    k_max = rounded_cardinality_limit
-    if k_max < 1:
-        k_max = 1
-
-    # Monta uma seleção que respeita o orçamento e a cardinalidade máxima.
+    # Monta uma seleção que cabe no orçamento e respeita as restrições sorteadas.
     shuffled_project_indices = []
     for project_index in range(n):
         shuffled_project_indices.append(project_index)
@@ -129,7 +118,6 @@ def generate_instance(
     for _project_index in range(n):
         planted_solution.append(0)
     planted_cost = 0
-    planted_project_count = 0
     number_of_candidate_projects = n // 4
     if number_of_candidate_projects < 1:
         number_of_candidate_projects = 1
@@ -139,36 +127,12 @@ def generate_instance(
     for project_index in candidate_project_indices:
         new_cost = planted_cost + costs[project_index]
         below_budget = new_cost <= budget
-        below_cardinality_limit = planted_project_count < k_max
 
-        if below_budget and below_cardinality_limit:
+        if below_budget:
             planted_solution[project_index] = 1
             planted_cost = new_cost
-            planted_project_count += 1
-
-    if planted_project_count == 0:
-        # Seleciona o projeto mais barato se nenhum candidato couber.
-        cheapest_project_index = 0
-        for project_index in range(1, n):
-            if costs[project_index] < costs[cheapest_project_index]:
-                cheapest_project_index = project_index
-
-        planted_solution[cheapest_project_index] = 1
 
     constraints: list[dict[str, Any]] = []
-
-    cardinality_coefficients = {}
-    for project_index in range(n):
-        cardinality_coefficients[str(project_index)] = 1
-
-    cardinality_constraint = {
-        "name": "cardinality_max",
-        "kind": "cardinality",
-        "coeffs": cardinality_coefficients,
-        "op": "<=",
-        "rhs": k_max,
-    }
-    constraints.append(cardinality_constraint)
 
     used_constraint_keys: set[tuple[Any, ...]] = set()
 
@@ -241,47 +205,6 @@ def generate_instance(
             constraints.append(exclusion_constraint)
             exclusion_count += 1
 
-    at_least_one_count = 0
-    at_least_one_attempt_count = 0
-    maximum_at_least_one_attempts = 50 * (n_alo + 1)
-    while (
-        at_least_one_count < n_alo
-        and at_least_one_attempt_count < maximum_at_least_one_attempts
-    ):
-        at_least_one_attempt_count += 1
-        group_size = rng.randint(2, 3)
-        group_indices = sorted(rng.sample(range(n), group_size))
-        group_key = ("a", tuple(group_indices))
-
-        selected_projects_in_group = 0
-        for project_index in group_indices:
-            selected_projects_in_group += planted_solution[project_index]
-
-        planted_solution_respects_group = selected_projects_in_group >= 1
-        group_is_new = group_key not in used_constraint_keys
-
-        if planted_solution_respects_group and group_is_new:
-            used_constraint_keys.add(group_key)
-            group_name_parts = []
-            for project_index in group_indices:
-                group_name_parts.append(str(project_index))
-            group_name = "_".join(group_name_parts)
-
-            group_coefficients = {}
-            for project_index in group_indices:
-                group_coefficients[str(project_index)] = 1
-
-            at_least_one_constraint = {
-                "name": f"alo_{group_name}",
-                "kind": "at_least_one",
-                "coeffs": group_coefficients,
-                "op": ">=",
-                "rhs": 1,
-            }
-
-            constraints.append(at_least_one_constraint)
-            at_least_one_count += 1
-
     instance_name = name
     if instance_name is None:
         instance_name = f"inst_n{n}_s{seed}"
@@ -298,7 +221,7 @@ def generate_instance(
 
 
 def count_logical(inst: dict[str, Any]) -> int:
-    """Número de restrições lógicas (tudo exceto cardinalidade)."""
+    """Conta restrições lógicas, ignorando limites de cardinalidade legados."""
     logical_count = 0
     for constraint in inst["constraints"]:
         is_logical_constraint = constraint["kind"] != "cardinality"

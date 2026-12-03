@@ -10,6 +10,8 @@ from __future__ import annotations
 
 import csv
 import json
+import sys
+import types
 from types import SimpleNamespace
 from typing import Any
 
@@ -517,9 +519,6 @@ def test_tree_visualizer_truncation_and_optimal_badge_guard() -> None:
 
 
 def test_export_graphviz_truncation_and_formats(monkeypatch: pytest.MonkeyPatch) -> None:
-    import sys
-    import types
-
     created_nodes: list[tuple[str, str, dict[str, Any]]] = []
     created_edges: list[tuple[str, str, dict[str, Any]]] = []
 

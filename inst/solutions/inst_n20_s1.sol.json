@@ -1,13 +1,13 @@
 {
  "status": "OPTIMAL",
- "z": 331.0,
+ "z": 477.0,
  "x": [
   0,
   0,
   0,
-  1,
   0,
   1,
+  0,
   0,
   0,
   0,
@@ -25,15 +25,15 @@
  ],
  "metrics": {
   "status": "OPTIMAL",
-  "z_best": 331.0,
+  "z_best": 477.0,
   "total_combinations": 1048576,
-  "nodes_created": 67,
-  "nodes_evaluated": 67,
-  "pruned_infeasible": 3,
-  "pruned_bound": 29,
-  "pruned_integral": 2,
-  "max_depth": 10,
-  "total_time": 0.12055616199995711,
-  "linprog_time": 0.11783084499916185
+  "nodes_created": 211,
+  "nodes_evaluated": 211,
+  "pruned_infeasible": 17,
+  "pruned_bound": 88,
+  "pruned_integral": 1,
+  "max_depth": 15,
+  "total_time": 0.31167439999990165,
+  "linprog_time": 0.305389200017089
  }
 }
