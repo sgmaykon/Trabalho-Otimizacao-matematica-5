@@ -1,9 +1,0 @@
-\babel@toc {brazil}{}\relax 
-\beamer@sectionintoc {1}{Introdução e Problema Inicial}{3}{0}{1}
-\beamer@sectionintoc {2}{Formulação do Modelo}{5}{0}{2}
-\beamer@sectionintoc {3}{Solução Manual}{6}{0}{3}
-\beamer@sectionintoc {4}{Implementação Computacional}{8}{0}{4}
-\beamer@sectionintoc {5}{Geração de Instâncias e Verificação}{11}{0}{5}
-\beamer@sectionintoc {6}{Análise do Esforço Computacional}{13}{0}{6}
-\beamer@sectionintoc {7}{Efeito do Orçamento e das Restrições Lógicas}{15}{0}{7}
-\beamer@sectionintoc {8}{Conclusões}{17}{0}{8}

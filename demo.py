@@ -15,13 +15,13 @@ model = ProjectSelectionModel([
 ])
 
 # 2. Adicionar as restrições do problema inicial
+# model.add_cardinality_min("minimo_um_projeto", k=1)                  # sum(x) >= 1
+# model.add_linear_constraint("restricao_linear", {0: 1, 2: -1}, "==", 0)  # x_1 - x_3 == 0
 model.add_budget_constraint("orcamento", budget=16)
 model.add_cardinality_max("maximo_tres_projetos", k=3)
 model.add_dependency("p3_depende_p1", i=2, j=0)          # x_3 <= x_1
 model.add_mutual_exclusion("p2_p4_exclusivos", [1, 3])  # x_2 + x_4 <= 1
 model.add_at_least_k_from_group("p1_ou_p5", [0, 4], k=1)  # x_1 + x_5 >= 1
-# model.add_cardinality_min("minimo_um_projeto", k=1)                  # sum(x) >= 1
-# model.add_linear_constraint("restricao_linear", {0: 1, 2: -1}, "==", 0)  # x_1 - x_3 == 0
 
 # 3. Configurar e executar o solver Branch-and-Bound
 solver = BranchAndBoundSolver(
